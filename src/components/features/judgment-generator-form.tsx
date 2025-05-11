@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, AlertCircle, CheckCircle, Scale, ClipboardCopy } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle, Scale, ClipboardCopy, BookOpenCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const initialState: GenerateJudgmentFormState = {};
@@ -81,7 +81,7 @@ export function JudgmentGeneratorForm() {
         <CardHeader>
           <CardTitle className="text-2xl">Input Case Details</CardTitle>
           <CardDescription>
-            Provide the validated case summary and any judicial insights or legal frameworks for the AI to consider.
+            Provide the validated case summary, judicial insights, and applicable legal provisions for the AI to consider.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -100,17 +100,34 @@ export function JudgmentGeneratorForm() {
             )}
           </div>
           <div>
-            <Label htmlFor="judicialInsights" className="text-lg font-medium">Judicial Insights & Legal Frameworks</Label>
+            <Label htmlFor="judicialInsights" className="text-lg font-medium">Judicial Insights, Focus Areas &amp; Preliminary Observations</Label>
             <Textarea
               id="judicialInsights"
               name="judicialInsights"
-              placeholder="Enter any specific judicial insights, legal precedents, or frameworks to be applied..."
+              placeholder="Enter any specific judicial insights, focus areas, or preliminary observations to be applied..."
               className="mt-2 min-h-[150px] text-sm leading-relaxed border-input focus:ring-primary"
               required
               defaultValue={state.formData?.judicialInsights || ""}
             />
              {state.errors && typeof state.errors === 'object' && state.errors.judicialInsights && (
               <p className="text-sm text-destructive mt-1">{state.errors.judicialInsights.join(', ')}</p>
+            )}
+          </div>
+          <div>
+            <Label htmlFor="applicableStatutesAndPrecedents" className="text-lg font-medium">
+              <BookOpenCheck className="inline-block mr-2 h-5 w-5 text-primary" />
+              Applicable Statutory Provisions &amp; Judge-Provided Precedents
+            </Label>
+            <Textarea
+              id="applicableStatutesAndPrecedents"
+              name="applicableStatutesAndPrecedents"
+              placeholder="Enter applicable statutory provisions and any judge-provided precedents here (exclusive legal basis)..."
+              className="mt-2 min-h-[150px] text-sm leading-relaxed border-input focus:ring-primary"
+              required
+              defaultValue={state.formData?.applicableStatutesAndPrecedents || ""}
+            />
+             {state.errors && typeof state.errors === 'object' && state.errors.applicableStatutesAndPrecedents && (
+              <p className="text-sm text-destructive mt-1">{state.errors.applicableStatutesAndPrecedents.join(', ')}</p>
             )}
           </div>
         </CardContent>
@@ -156,4 +173,3 @@ export function JudgmentGeneratorForm() {
     </form>
   );
 }
-

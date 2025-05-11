@@ -7,7 +7,7 @@ export default function JudgmentGeneratorPage() {
        <div>
         <h1 className="text-3xl font-bold tracking-tight text-foreground">Judgment Order Generator</h1>
         <p className="text-muted-foreground mt-1">
-          Utilize AI to draft complex judgment orders by incorporating case summaries and judicial insights.
+          Utilize AI to draft complex judgment orders by incorporating case summaries, judicial insights, and applicable legal provisions.
         </p>
       </div>
       
@@ -21,11 +21,13 @@ export default function JudgmentGeneratorPage() {
           <CardDescription className="text-accent-foreground/80">
             1. Input a validated case summary that contains all key details and arguments.
             <br />
-            2. Provide any additional judicial insights or specific legal frameworks to guide the AI.
+            2. Provide any additional judicial insights, focus areas, or specific legal frameworks to guide the AI.
             <br />
-            3. Click &quot;Generate Judgment Order&quot;.
+            3. Enter the applicable statutory provisions and any judge-provided precedents. This forms the exclusive legal basis.
             <br />
-            4. The AI will produce a draft judgment. Review and modify it as necessary. The generated text can be copied.
+            4. Click &quot;Generate Judgment Order&quot;.
+            <br />
+            5. The AI will produce a draft judgment. Review and modify it as necessary. The generated text can be copied.
           </CardDescription>
         </CardContent>
       </Card>

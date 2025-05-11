@@ -7,6 +7,7 @@ import { z } from 'zod';
 const GenerateJudgmentInputSchema = z.object({
   caseSummary: z.string().min(1, "Case summary cannot be empty."),
   judicialInsights: z.string().min(1, "Judicial insights cannot be empty."),
+  applicableStatutesAndPrecedents: z.string().min(1, "Applicable statutes and precedents cannot be empty."),
 });
 
 export interface GenerateJudgmentFormState {
@@ -21,15 +22,17 @@ export async function handleGenerateJudgment(
 ): Promise<GenerateJudgmentFormState> {
   const caseSummary = formData.get('caseSummary') as string;
   const judicialInsights = formData.get('judicialInsights') as string;
+  const applicableStatutesAndPrecedents = formData.get('applicableStatutesAndPrecedents') as string;
 
   const validatedFields = GenerateJudgmentInputSchema.safeParse({
     caseSummary,
     judicialInsights,
+    applicableStatutesAndPrecedents,
   });
 
   if (!validatedFields.success) {
     return {
-      formData: { caseSummary, judicialInsights },
+      formData: { caseSummary, judicialInsights, applicableStatutesAndPrecedents },
       errors: validatedFields.error.flatten().fieldErrors,
     };
   }
