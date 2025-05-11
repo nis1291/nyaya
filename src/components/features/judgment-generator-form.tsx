@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, AlertCircle, CheckCircle, Scale } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle, Scale, ClipboardCopy } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const initialState: GenerateJudgmentFormState = {};
@@ -54,6 +54,26 @@ export function JudgmentGeneratorForm() {
       });
     }
   }, [state, toast]);
+
+  const handleCopyToClipboard = () => {
+    if (state.result?.draftJudgmentOrder) {
+      navigator.clipboard.writeText(state.result.draftJudgmentOrder)
+        .then(() => {
+          toast({
+            title: "Copied to Clipboard",
+            description: "The draft judgment order has been copied.",
+          });
+        })
+        .catch(err => {
+          console.error("Failed to copy text: ", err);
+          toast({
+            title: "Copy Failed",
+            description: "Could not copy the text to clipboard.",
+            variant: "destructive",
+          });
+        });
+    }
+  };
 
   return (
     <form action={formAction} className="space-y-6">
@@ -120,13 +140,14 @@ export function JudgmentGeneratorForm() {
               <Textarea
                 id="draftJudgmentOrder"
                 value={state.result.draftJudgmentOrder}
+                readOnly
                 className="mt-2 min-h-[300px] bg-muted/30 text-sm leading-relaxed whitespace-pre-wrap"
-                // Consider making this editable or providing a copy button
               />
             </div>
           </CardContent>
            <CardFooter className="flex justify-end">
-            <Button variant="outline" onClick={() => navigator.clipboard.writeText(state.result?.draftJudgmentOrder || "")}>
+            <Button variant="outline" onClick={handleCopyToClipboard}>
+              <ClipboardCopy className="mr-2 h-4 w-4" />
               Copy to Clipboard
             </Button>
           </CardFooter>
