@@ -1,7 +1,9 @@
+
 "use client";
 
 import * as React from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useFormStatus } from "react-dom";
+import { useActionState } from "react";
 import { handleSummarize, type SummarizeFormState } from "@/app/summarizer/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,7 +27,7 @@ function SubmitButton() {
 }
 
 export function CaseSummarizerForm() {
-  const [state, formAction] = useFormState(handleSummarize, initialState);
+  const [state, formAction] = useActionState(handleSummarize, initialState);
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = React.useState<string | null>(null);
@@ -215,3 +217,4 @@ export function CaseSummarizerForm() {
     </form>
   );
 }
+

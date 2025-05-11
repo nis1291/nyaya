@@ -1,7 +1,9 @@
+
 "use client";
 
 import * as React from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useFormStatus } from "react-dom";
+import { useActionState } from "react";
 import { handleGenerateJudgment, type GenerateJudgmentFormState } from "@/app/judgment-generator/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,7 +26,7 @@ function SubmitButton() {
 }
 
 export function JudgmentGeneratorForm() {
-  const [state, formAction] = useFormState(handleGenerateJudgment, initialState);
+  const [state, formAction] = useActionState(handleGenerateJudgment, initialState);
   const { toast } = useToast();
   
   React.useEffect(() => {
@@ -133,3 +135,4 @@ export function JudgmentGeneratorForm() {
     </form>
   );
 }
+
