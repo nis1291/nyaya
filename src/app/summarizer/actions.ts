@@ -5,7 +5,7 @@ import type { SummarizeCaseFileInput, SummarizeCaseFileOutput } from '@/ai/flows
 import { z } from 'zod';
 
 const SummarizeInputSchema = z.object({
-  documentText: z.string().min(1, "Document text cannot be empty."),
+  documentDataUri: z.string().min(1, "Document data cannot be empty."),
 });
 
 export interface SummarizeFormState {
@@ -18,21 +18,21 @@ export async function handleSummarize(
   prevState: SummarizeFormState,
   formData: FormData
 ): Promise<SummarizeFormState> {
-  const documentText = formData.get('documentText') as string;
+  const documentDataUri = formData.get('documentDataUri') as string;
 
   const validatedFields = SummarizeInputSchema.safeParse({
-    documentText,
+    documentDataUri,
   });
 
   if (!validatedFields.success) {
     return {
-      formData: { documentText },
+      formData: { documentDataUri },
       errors: validatedFields.error.flatten().fieldErrors,
     };
   }
 
   try {
-    const result = await summarizeCaseFile({ documentText: validatedFields.data.documentText });
+    const result = await summarizeCaseFile({ documentDataUri: validatedFields.data.documentDataUri });
     return { result };
   } catch (error) {
     console.error("Error in handleSummarize:", error);
@@ -41,7 +41,7 @@ export async function handleSummarize(
         errorMessage = error.message;
     }
     return {
-      formData: validatedFields.data,
+      formData: { documentDataUri: validatedFields.data.documentDataUri },
       errors: errorMessage,
     };
   }

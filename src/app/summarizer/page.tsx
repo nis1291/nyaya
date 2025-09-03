@@ -19,17 +19,16 @@ export default function SummarizerPage() {
         </CardHeader>
         <CardContent>
           <CardDescription className="text-accent-foreground/80">
-            1. Upload a plain text (.txt) file of your case document or paste the text directly into the editor.
+            1. Upload a plain text (.txt) or PDF file of your case document. Scanned PDFs are supported.
             <br />
             2. Click &quot;Summarize Document&quot;.
             <br />
-            3. Our AI, trained on RERA-specific contexts, will process the document.
+            3. Our AI will process the document using OCR if needed.
             <br />
-            4. Review the generated summary and extracted key details.
+            4. Review the generated structured summary and extracted key details.
           </CardDescription>
         </CardContent>
       </Card>
     </div>
   );
 }
-
