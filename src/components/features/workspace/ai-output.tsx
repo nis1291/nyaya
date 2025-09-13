@@ -8,11 +8,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { ClipboardCopy, CheckCircle, Scale, MessageSquare } from "lucide-react";
+import { ClipboardCopy, Loader2, Scale, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DocumentQa } from "./document-qa";
-
+import { handleRefineJudgment } from "@/app/workspace/actions";
 
 interface AiOutputProps {
   workspaceState: WorkspaceState;
@@ -29,6 +29,55 @@ const SummarySkeleton = () => (
     <Skeleton className="h-20 w-full" />
   </div>
 )
+
+const RefineSection = ({ workspaceState, dispatch }: AiOutputProps) => {
+    const [instruction, setInstruction] = React.useState("");
+    const { toast } = useToast();
+    const { summary, judgment, judicialInsights, applicableStatutesAndPrecedents, isRefining } = workspaceState;
+
+    const onRefine = async () => {
+        if (!instruction) {
+            toast({ title: "Instruction missing", description: "Please enter an instruction to refine the draft.", variant: "destructive" });
+            return;
+        }
+
+        dispatch({ type: "SET_IS_REFINING", payload: true });
+
+        try {
+            const result = await handleRefineJudgment({
+                caseSummary: Object.values(summary.result || {}).join("\n\n"),
+                judicialInsights,
+                applicableStatutesAndPrecedents,
+                previousDraft: judgment.result?.draftJudgmentOrder || "",
+                refinementInstruction: instruction,
+            });
+            dispatch({ type: 'SET_JUDGMENT_STATE', payload: { result: { draftJudgmentOrder: result.refinedDraftJudgmentOrder } } });
+            setInstruction("");
+        } catch (error) {
+             toast({ title: "Refinement Error", description: error instanceof Error ? error.message : "An unknown error occurred.", variant: "destructive" });
+        } finally {
+            dispatch({ type: "SET_IS_REFINING", payload: false });
+        }
+    };
+
+    return (
+        <div className="mt-6 border-t pt-4">
+            <h4 className="font-semibold text-md mb-2 flex items-center"><Sparkles className="mr-2 h-5 w-5 text-accent" /> Refine Draft</h4>
+            <Textarea
+                placeholder="e.g., 'Make the analysis of Issue #2 more elaborate.' or 'Rephrase the final order to be more direct.'"
+                value={instruction}
+                onChange={(e) => setInstruction(e.target.value)}
+                className="mb-2"
+                rows={3}
+            />
+            <Button onClick={onRefine} disabled={isRefining} size="sm">
+                {isRefining ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Refine
+            </Button>
+        </div>
+    )
+}
+
 
 export function AiOutput({ workspaceState, dispatch }: AiOutputProps) {
     const { summary, judgment, file, qa } = workspaceState;
@@ -165,8 +214,9 @@ export function AiOutput({ workspaceState, dispatch }: AiOutputProps) {
                                 id="draftJudgmentOrder"
                                 value={judgment.result.draftJudgmentOrder}
                                 readOnly
-                                className="min-h-[calc(100vh-20rem)] bg-muted/30 text-sm leading-relaxed whitespace-pre-wrap"
+                                className="min-h-[calc(100vh-28rem)] bg-muted/30 text-sm leading-relaxed whitespace-pre-wrap"
                             />
+                            <RefineSection workspaceState={workspaceState} dispatch={dispatch} />
                         </div>
                     ) : (
                         !workspaceState.isGenerating &&

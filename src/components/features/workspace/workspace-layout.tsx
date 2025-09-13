@@ -14,7 +14,7 @@ import { AiOutput } from "./ai-output";
 import { JudicialInput } from "./judicial-input";
 import type { SummarizeFormState } from "@/app/summarizer/actions";
 import type { GenerateJudgmentFormState } from "@/app/judgment-generator/actions";
-import type { DocumentQaState } from "@/app/workspace/actions";
+import type { DocumentQaState } from "@/app/workspace/types";
 
 export type WorkspaceState = {
   file: FileUploaderState;
@@ -25,6 +25,7 @@ export type WorkspaceState = {
   applicableStatutesAndPrecedents: string;
   isSummarizing: boolean;
   isGenerating: boolean;
+  isRefining: boolean;
 };
 
 type WorkspaceAction =
@@ -35,7 +36,8 @@ type WorkspaceAction =
   | { type: "UPDATE_JUDICIAL_INSIGHTS"; payload: string }
   | { type: "UPDATE_STATUTES"; payload: string }
   | { type: "SET_IS_SUMMARIZING"; payload: boolean }
-  | { type: "SET_IS_GENERATING"; payload: boolean };
+  | { type: "SET_IS_GENERATING"; payload: boolean }
+  | { type: "SET_IS_REFINING"; payload: boolean };
 
 const initialState: WorkspaceState = {
   file: {
@@ -50,6 +52,7 @@ const initialState: WorkspaceState = {
   applicableStatutesAndPrecedents: "",
   isSummarizing: false,
   isGenerating: false,
+  isRefining: false,
 };
 
 function workspaceReducer(
@@ -73,6 +76,8 @@ function workspaceReducer(
       return { ...state, isSummarizing: action.payload };
     case "SET_IS_GENERATING":
       return { ...state, isGenerating: action.payload };
+    case "SET_IS_REFINING":
+      return { ...state, isRefining: action.payload };
     default:
       return state;
   }

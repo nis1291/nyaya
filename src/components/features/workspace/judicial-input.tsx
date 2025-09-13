@@ -9,6 +9,7 @@ import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { handleGenerateJudgment } from "@/app/judgment-generator/actions";
 import { type WorkspaceState } from "./workspace-layout";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface JudicialInputProps {
   workspaceState: WorkspaceState;
@@ -47,7 +48,6 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
     dispatch({ type: "SET_JUDGMENT_STATE", payload: { result: undefined, errors: undefined } });
 
     const formData = new FormData();
-    // A more advanced implementation could concatenate all summary parts.
     const fullSummary = Object.values(summary.result).join("\n\n");
     formData.append("caseSummary", fullSummary);
     formData.append("judicialInsights", judicialInsights);
@@ -81,31 +81,35 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
           Provide insights and legal context to guide the AI.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex-1 flex flex-col gap-4 overflow-y-auto">
-        <div className="space-y-2">
-          <Label htmlFor="judicialInsights">
-            Judicial Insights &amp; Focus Areas
-          </Label>
-          <Textarea
-            id="judicialInsights"
-            placeholder="Enter specific judicial insights, focus areas, or preliminary observations to be applied..."
-            className="min-h-[150px] text-sm"
-            value={judicialInsights}
-            onChange={(e) => dispatch({ type: "UPDATE_JUDICIAL_INSIGHTS", payload: e.target.value })}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="applicableStatutes">
-            Applicable Statutes &amp; Precedents
-          </Label>
-          <Textarea
-            id="applicableStatutes"
-            placeholder="Enter applicable statutory provisions and any judge-provided precedents here..."
-            className="min-h-[150px] text-sm"
-            value={applicableStatutesAndPrecedents}
-            onChange={(e) => dispatch({ type: "UPDATE_STATUTES", payload: e.target.value })}
-          />
-        </div>
+      <CardContent className="flex-1 min-h-0">
+          <ScrollArea className="h-full pr-4">
+            <div className="flex flex-col gap-4">
+                <div className="space-y-2">
+                <Label htmlFor="judicialInsights">
+                    Judicial Insights &amp; Focus Areas
+                </Label>
+                <Textarea
+                    id="judicialInsights"
+                    placeholder="Enter specific judicial insights, focus areas, or preliminary observations to be applied..."
+                    className="min-h-[150px] text-sm"
+                    value={judicialInsights}
+                    onChange={(e) => dispatch({ type: "UPDATE_JUDICIAL_INSIGHTS", payload: e.target.value })}
+                />
+                </div>
+                <div className="space-y-2">
+                <Label htmlFor="applicableStatutes">
+                    Applicable Statutes &amp; Precedents
+                </Label>
+                <Textarea
+                    id="applicableStatutes"
+                    placeholder="Enter applicable statutory provisions and any judge-provided precedents here..."
+                    className="min-h-[150px] text-sm"
+                    value={applicableStatutesAndPrecedents}
+                    onChange={(e) => dispatch({ type: "UPDATE_STATUTES", payload: e.target.value })}
+                />
+                </div>
+            </div>
+        </ScrollArea>
       </CardContent>
       <CardFooter>
         <Button

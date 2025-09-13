@@ -1,9 +1,11 @@
 'use server';
 
 import { answerDocumentQuestion } from "@/ai/flows/document-qa";
-import { DocumentQaInputSchema, type DocumentQaInput, type DocumentQaOutput, type DocumentQaMessage, type DocumentQaState } from "./types";
-
+import { refineJudgmentOrder } from "@/ai/flows/refine-judgment-order";
+import { type RefineJudgmentOrderInput, type RefineJudgmentOrderOutput } from "@/ai/flows/refine-judgment-order";
+import { type DocumentQaInput, type DocumentQaOutput, type DocumentQaMessage, type DocumentQaState } from "./types";
 export { type DocumentQaInput, type DocumentQaOutput, type DocumentQaMessage, type DocumentQaState } from './types';
+export { type RefineJudgmentOrderInput, type RefineJudgmentOrderOutput };
 
 
 export async function handleDocumentQa(
@@ -12,6 +14,8 @@ export async function handleDocumentQa(
 ): Promise<DocumentQaState> {
   const question = formData.get('question') as string;
   const documentDataUri = formData.get('documentDataUri') as string;
+  const { DocumentQaInputSchema } = await import('./types');
+
 
   const validatedFields = DocumentQaInputSchema.safeParse({
     question,
@@ -52,4 +56,11 @@ export async function handleDocumentQa(
       errors: errorMessage,
     };
   }
+}
+
+export async function handleRefineJudgment(
+  input: RefineJudgmentOrderInput
+): Promise<RefineJudgmentOrderOutput> {
+    const result = await refineJudgmentOrder(input);
+    return result;
 }
