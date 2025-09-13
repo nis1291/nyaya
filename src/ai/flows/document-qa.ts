@@ -8,7 +8,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import { DocumentQaInputSchema, DocumentQaOutputSchema, type DocumentQaInput, type DocumentQaOutput } from '@/app/workspace/actions';
+import { DocumentQaInputSchema, DocumentQaOutputSchema, type DocumentQaInput, type DocumentQaOutput } from '@/app/workspace/types';
 
 
 export async function answerDocumentQuestion(input: DocumentQaInput): Promise<DocumentQaOutput> {
