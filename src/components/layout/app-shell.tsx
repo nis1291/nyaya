@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Home, FileText, Scale, Settings, PanelLeft } from "lucide-react"
+import { Home, LayoutTemplate, Settings, PanelLeft, Scale } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import {
@@ -14,8 +14,6 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  SidebarTrigger,
-  SidebarInset,
   useSidebar,
 } from "@/components/ui/sidebar"
 import { Button } from "@/components/ui/button"
@@ -33,8 +31,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: "/", icon: Home, label: "Dashboard", tooltip: "Dashboard" },
-  { href: "/summarizer", icon: FileText, label: "Case Summarizer", tooltip: "Case Summarizer" },
-  { href: "/judgment-generator", icon: Scale, label: "Judgment Generator", tooltip: "Judgment Generator" },
+  { href: "/workspace", icon: LayoutTemplate, label: "Workspace", tooltip: "Case Workspace" },
 ]
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -65,7 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link href={item.href} passHref legacyBehavior>
                   <SidebarMenuButton
                     asChild
-                    isActive={pathname === item.href}
+                    isActive={pathname.startsWith(item.href) && (item.href === "/" ? pathname === "/" : true)}
                     tooltip={{ children: item.tooltip, hidden: isMobile || !isCollapsed }}
                     className="justify-start"
                   >
@@ -112,7 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Button>
             )}
              <h1 className="text-lg font-semibold md:text-xl">
-                {navItems.find(item => item.href === pathname)?.label || "NyayaMitra"}
+                {navItems.find(item => pathname.startsWith(item.href) && (item.href === "/" ? pathname === "/" : true))?.label || "NyayaMitra"}
              </h1>
           </div>
           <div className="flex items-center gap-3">

@@ -1,0 +1,124 @@
+"use client";
+
+import * as React from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { handleGenerateJudgment } from "@/app/judgment-generator/actions";
+import { type WorkspaceState } from "./workspace-layout";
+
+interface JudicialInputProps {
+  workspaceState: WorkspaceState;
+  dispatch: React.Dispatch<any>;
+}
+
+export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) {
+  const { toast } = useToast();
+  const [isGenerating, setIsGenerating] = React.useState(false);
+
+  const {
+    summary,
+    judicialInsights,
+    applicableStatutesAndPrecedents,
+  } = workspaceState;
+
+  const onGenerate = async () => {
+    if (!summary.result?.summary) {
+        toast({
+            title: "Missing Case Summary",
+            description: "Please generate a summary before drafting a judgment.",
+            variant: "destructive"
+        });
+        return;
+    }
+    if (!judicialInsights || !applicableStatutesAndPrecedents) {
+        toast({
+            title: "Missing Judicial Inputs",
+            description: "Please provide insights and statutes before generating.",
+            variant: "destructive"
+        });
+        return;
+    }
+
+    setIsGenerating(true);
+    dispatch({ type: "SET_JUDGMENT_STATE", payload: { result: undefined, errors: undefined } });
+
+    const formData = new FormData();
+    // We use the overall summary for the judgment generation.
+    // A more advanced implementation could concatenate all summary parts.
+    formData.append("caseSummary", summary.result.summary);
+    formData.append("judicialInsights", judicialInsights);
+    formData.append("applicableStatutesAndPrecedents", applicableStatutesAndPrecedents);
+
+    const resultState = await handleGenerateJudgment(workspaceState.judgment, formData);
+    
+    dispatch({ type: "SET_JUDGMENT_STATE", payload: resultState });
+    setIsGenerating(false);
+
+    if (resultState.errors) {
+       toast({
+        title: "Judgment Generation Error",
+        description: typeof resultState.errors === 'string' ? resultState.errors : "An unknown error occurred.",
+        variant: "destructive",
+      });
+    } else if (resultState.result) {
+        toast({
+        title: "Judgment Generation Complete",
+        description: "The draft judgment order has been generated.",
+      });
+    }
+
+  };
+
+  return (
+    <Card className="h-full flex flex-col">
+      <CardHeader>
+        <CardTitle>Judicial Inputs</CardTitle>
+        <CardDescription>
+          Provide insights and legal context to guide the AI.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex-1 flex flex-col gap-4 overflow-y-auto">
+        <div className="space-y-2">
+          <Label htmlFor="judicialInsights">
+            Judicial Insights & Focus Areas
+          </Label>
+          <Textarea
+            id="judicialInsights"
+            placeholder="Enter specific judicial insights, focus areas, or preliminary observations to be applied..."
+            className="min-h-[150px] text-sm"
+            value={judicialInsights}
+            onChange={(e) => dispatch({ type: "UPDATE_JUDICIAL_INSIGHTS", payload: e.target.value })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="applicableStatutes">
+            Applicable Statutes & Precedents
+          </Label>
+          <Textarea
+            id="applicableStatutes"
+            placeholder="Enter applicable statutory provisions and any judge-provided precedents here..."
+            className="min-h-[150px] text-sm"
+            value={applicableStatutesAndPrecedents}
+            onChange={(e) => dispatch({ type: "UPDATE_STATUTES", payload: e.target.value })}
+          />
+        </div>
+      </CardContent>
+      <CardFooter>
+        <Button
+          onClick={onGenerate}
+          disabled={!summary.result || isGenerating}
+          className="w-full"
+        >
+          {isGenerating ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : null}
+          Generate Judgment
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
