@@ -1,7 +1,9 @@
+
 "use client";
 
 import * as React from "react";
-import { useFormStatus, useFormState } from "react-dom";
+import { useFormStatus } from "react-dom";
+import { useActionState } from "react";
 import { type WorkspaceState } from "./workspace-layout";
 import { handleDocumentQa, type DocumentQaMessage, type DocumentQaState } from "@/app/workspace/actions";
 import { Button } from "@/components/ui/button";
@@ -26,7 +28,7 @@ function SubmitButton() {
 
 export function DocumentQa({ workspaceState, dispatch }: { workspaceState: WorkspaceState, dispatch: React.Dispatch<any> }) {
   const { file, qa } = workspaceState;
-  const [state, formAction] = useFormState(handleDocumentQa, qa);
+  const [state, formAction] = useActionState(handleDocumentQa, qa);
   const formRef = React.useRef<HTMLFormElement>(null);
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
 
