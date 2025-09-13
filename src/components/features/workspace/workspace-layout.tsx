@@ -12,23 +12,30 @@ import {
 } from "./file-uploader";
 import { AiOutput } from "./ai-output";
 import { JudicialInput } from "./judicial-input";
-import { handleSummarize, type SummarizeFormState } from "@/app/summarizer/actions";
-import { handleGenerateJudgment, type GenerateJudgmentFormState } from "@/app/judgment-generator/actions";
+import type { SummarizeFormState } from "@/app/summarizer/actions";
+import type { GenerateJudgmentFormState } from "@/app/judgment-generator/actions";
+import type { DocumentQaState } from "@/app/workspace/actions";
 
 export type WorkspaceState = {
   file: FileUploaderState;
   summary: SummarizeFormState;
   judgment: GenerateJudgmentFormState;
+  qa: DocumentQaState;
   judicialInsights: string;
   applicableStatutesAndPrecedents: string;
+  isSummarizing: boolean;
+  isGenerating: boolean;
 };
 
 type WorkspaceAction =
   | { type: "SET_FILE"; payload: FileUploaderState }
   | { type: "SET_SUMMARY_STATE"; payload: SummarizeFormState }
   | { type: "SET_JUDGMENT_STATE"; payload: GenerateJudgmentFormState }
+  | { type: "SET_QA_STATE"; payload: DocumentQaState }
   | { type: "UPDATE_JUDICIAL_INSIGHTS"; payload: string }
-  | { type: "UPDATE_STATUTES"; payload: string };
+  | { type: "UPDATE_STATUTES"; payload: string }
+  | { type: "SET_IS_SUMMARIZING"; payload: boolean }
+  | { type: "SET_IS_GENERATING"; payload: boolean };
 
 const initialState: WorkspaceState = {
   file: {
@@ -38,8 +45,11 @@ const initialState: WorkspaceState = {
   },
   summary: {},
   judgment: {},
+  qa: { messages: [] },
   judicialInsights: "",
   applicableStatutesAndPrecedents: "",
+  isSummarizing: false,
+  isGenerating: false,
 };
 
 function workspaceReducer(
@@ -53,10 +63,16 @@ function workspaceReducer(
       return { ...state, summary: action.payload };
     case "SET_JUDGMENT_STATE":
         return { ...state, judgment: action.payload };
+    case "SET_QA_STATE":
+      return { ...state, qa: action.payload };
     case "UPDATE_JUDICIAL_INSIGHTS":
       return { ...state, judicialInsights: action.payload };
     case "UPDATE_STATUTES":
       return { ...state, applicableStatutesAndPrecedents: action.payload };
+    case "SET_IS_SUMMARIZING":
+      return { ...state, isSummarizing: action.payload };
+    case "SET_IS_GENERATING":
+      return { ...state, isGenerating: action.payload };
     default:
       return state;
   }
@@ -83,7 +99,7 @@ export function WorkspaceLayout() {
       <PanelResizeHandle className="w-2 bg-transparent hover:bg-muted transition-colors rounded-md" />
       <Panel defaultSize={50} minSize={30}>
         <div className="h-full p-1">
-          <AiOutput workspaceState={state} />
+          <AiOutput workspaceState={state} dispatch={dispatch} />
         </div>
       </Panel>
       <PanelResizeHandle className="w-2 bg-transparent hover:bg-muted transition-colors rounded-md" />

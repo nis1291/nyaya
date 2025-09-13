@@ -17,12 +17,12 @@ interface JudicialInputProps {
 
 export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) {
   const { toast } = useToast();
-  const [isGenerating, setIsGenerating] = React.useState(false);
 
   const {
     summary,
     judicialInsights,
     applicableStatutesAndPrecedents,
+    isGenerating
   } = workspaceState;
 
   const onGenerate = async () => {
@@ -43,20 +43,20 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
         return;
     }
 
-    setIsGenerating(true);
+    dispatch({ type: "SET_IS_GENERATING", payload: true });
     dispatch({ type: "SET_JUDGMENT_STATE", payload: { result: undefined, errors: undefined } });
 
     const formData = new FormData();
-    // We use the overall summary for the judgment generation.
     // A more advanced implementation could concatenate all summary parts.
-    formData.append("caseSummary", summary.result.summary);
+    const fullSummary = Object.values(summary.result).join("\n\n");
+    formData.append("caseSummary", fullSummary);
     formData.append("judicialInsights", judicialInsights);
     formData.append("applicableStatutesAndPrecedents", applicableStatutesAndPrecedents);
 
     const resultState = await handleGenerateJudgment(workspaceState.judgment, formData);
     
     dispatch({ type: "SET_JUDGMENT_STATE", payload: resultState });
-    setIsGenerating(false);
+    dispatch({ type: "SET_IS_GENERATING", payload: false });
 
     if (resultState.errors) {
        toast({
@@ -84,7 +84,7 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
       <CardContent className="flex-1 flex flex-col gap-4 overflow-y-auto">
         <div className="space-y-2">
           <Label htmlFor="judicialInsights">
-            Judicial Insights & Focus Areas
+            Judicial Insights &amp; Focus Areas
           </Label>
           <Textarea
             id="judicialInsights"
@@ -96,7 +96,7 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
         </div>
         <div className="space-y-2">
           <Label htmlFor="applicableStatutes">
-            Applicable Statutes & Precedents
+            Applicable Statutes &amp; Precedents
           </Label>
           <Textarea
             id="applicableStatutes"

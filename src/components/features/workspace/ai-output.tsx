@@ -8,12 +8,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { ClipboardCopy, CheckCircle, Scale } from "lucide-react";
+import { ClipboardCopy, CheckCircle, Scale, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DocumentQa } from "./document-qa";
+
 
 interface AiOutputProps {
   workspaceState: WorkspaceState;
+  dispatch: React.Dispatch<any>;
 }
 
 const SummarySkeleton = () => (
@@ -27,10 +30,10 @@ const SummarySkeleton = () => (
   </div>
 )
 
-export function AiOutput({ workspaceState }: AiOutputProps) {
-    const { summary, judgment, file } = workspaceState;
+export function AiOutput({ workspaceState, dispatch }: AiOutputProps) {
+    const { summary, judgment, file, qa } = workspaceState;
     const { toast } = useToast();
-    const isSummarizing = !summary.result && !summary.errors && !!file.name; // A bit of a guess, better state needed
+    const isSummarizing = workspaceState.isSummarizing;
     
     const handleCopyToClipboard = (text: string, subject: string) => {
         if (text) {
@@ -57,14 +60,15 @@ export function AiOutput({ workspaceState }: AiOutputProps) {
       <CardHeader>
         <CardTitle>AI Output</CardTitle>
         <CardDescription>
-            View AI-generated summaries and draft judgments here.
+            View AI-generated summaries, drafts, and answers here.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-1 min-h-0">
          <Tabs defaultValue="summary" className="h-full flex flex-col">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="summary">Summary</TabsTrigger>
                 <TabsTrigger value="judgment">Judgment</TabsTrigger>
+                <TabsTrigger value="qa">Q&A</TabsTrigger>
             </TabsList>
             <TabsContent value="summary" className="flex-1 min-h-0 mt-4">
                 <ScrollArea className="h-full pr-4">
@@ -119,7 +123,7 @@ export function AiOutput({ workspaceState }: AiOutputProps) {
                                 </AccordionContent>
                             </AccordionItem>
                             <AccordionItem value="item-7">
-                                <AccordionTrigger>Annexures & Evidence</AccordionTrigger>
+                                <AccordionTrigger>Annexures &amp; Evidence</AccordionTrigger>
                                 <AccordionContent>
                                 <Textarea value={summary.result.annexures} readOnly className="mt-2 min-h-[100px] bg-muted/30"/>
                                 </AccordionContent>
@@ -142,7 +146,13 @@ export function AiOutput({ workspaceState }: AiOutputProps) {
                              <p className="text-xs mt-2">{typeof judgment.errors === 'string' && judgment.errors}</p>
                         </div>
                     )}
-                    { judgment.result ? (
+                    { workspaceState.isGenerating && (
+                        <div className="space-y-4">
+                            <Skeleton className="h-8 w-1/3" />
+                            <Skeleton className="h-64 w-full" />
+                        </div>
+                    )}
+                    { judgment.result && !workspaceState.isGenerating ? (
                         <div className="space-y-4">
                              <div className="flex justify-between items-center">
                                 <h3 className="text-lg font-semibold flex items-center"><Scale className="mr-2 h-5 w-5 text-accent"/> AI Generated Draft Judgment</h3>
@@ -159,11 +169,15 @@ export function AiOutput({ workspaceState }: AiOutputProps) {
                             />
                         </div>
                     ) : (
+                        !workspaceState.isGenerating &&
                         <div className="text-center text-muted-foreground pt-16">
                             <p>Fill in the Judicial Inputs and click &quot;Generate Judgment&quot; to see the draft order here.</p>
                         </div>
                     )}
                  </ScrollArea>
+            </TabsContent>
+             <TabsContent value="qa" className="flex-1 min-h-0 mt-4">
+                <DocumentQa workspaceState={workspaceState} dispatch={dispatch} />
             </TabsContent>
         </Tabs>
       </CardContent>

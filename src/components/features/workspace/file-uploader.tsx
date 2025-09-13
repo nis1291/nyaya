@@ -31,11 +31,15 @@ export function FileUploader({
 }: FileUploaderProps) {
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const [isSummarizing, setIsSummarizing] = React.useState(false);
+  const { isSummarizing } = workspaceState;
 
   React.useEffect(() => {
-    // Setting workerSrc for pdf.js
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.js`;
+    // This is a workaround for Next.js app router build issues with pdf.js
+    try {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.js`;
+    } catch (error) {
+      console.error("Error setting pdf.js worker source:", error);
+    }
   }, []);
 
   const handleFileChange = async (
@@ -52,27 +56,27 @@ export function FileUploader({
       
       const reader = new FileReader();
 
-      if (type === "application/pdf") {
-        dataUri = await new Promise<string>((resolve, reject) => {
-            reader.onload = (loadEvent) => resolve(loadEvent.target?.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-        });
+      // We always need the dataUri for PDF and potentially for other multimodal inputs
+      dataUri = await new Promise<string>((resolve, reject) => {
+          reader.onload = (loadEvent) => resolve(loadEvent.target?.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+      });
 
-      } else if (type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") { // DOCX
+      // For non-PDF types that we want to extract text from on the client-side
+      if (type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") { // DOCX
         const arrayBuffer = await file.arrayBuffer();
         const { value } = await mammoth.extractRawText({ arrayBuffer });
         text = value;
       } else if (type === "text/plain") { // TXT
         text = await file.text();
-      } else {
-        toast({
-          title: "Invalid File Type",
-          description: "Please upload a .pdf, .docx, or .txt file.",
-          variant: "destructive",
+      } else if (type !== "application/pdf") {
+         toast({
+          title: "Unsupported File Type",
+          description: "This file type is not supported for client-side text extraction. Sending file directly to AI.",
         });
-        return;
       }
+
 
       onFileSelect({ name, dataUri, text });
       toast({
@@ -102,20 +106,18 @@ export function FileUploader({
       return;
     }
 
-    setIsSummarizing(true);
+    dispatch({ type: "SET_IS_SUMMARIZING", payload: true });
     dispatch({ type: "SET_SUMMARY_STATE", payload: { result: undefined, errors: undefined } });
 
     const formData = new FormData();
-    // For PDF, we send the data URI. For others, we send the extracted text as a crafted data URI.
-    const finalDataUri = dataUri || `data:text/plain;base64,${btoa(text)}`;
+    // For PDF, we send the data URI. For text-based files, we can also craft one if needed.
+    const finalDataUri = dataUri || `data:text/plain;base64,${btoa(unescape(encodeURIComponent(text)))}`;
     formData.append("documentDataUri", finalDataUri);
     
-    // Using handleSummarize action directly
     const resultState = await handleSummarize(workspaceState.summary, formData);
 
     dispatch({ type: "SET_SUMMARY_STATE", payload: resultState });
-
-    setIsSummarizing(false);
+    dispatch({ type: "SET_IS_SUMMARIZING", payload: false });
 
     if (resultState.errors) {
        toast({
