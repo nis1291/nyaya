@@ -36,14 +36,14 @@ const JudgmentOrderGeneratorOutputSchema = z.object({
 });
 export type JudgmentOrderGeneratorOutput = z.infer<typeof JudgmentOrderGeneratorOutputSchema>;
 
-export async function judgmentOrderGenerator(input: JudgmentOrderGeneratorInput): Promise<JudgmentOrderGeneratorOutput> {
+export async function judgmentOrderGenerator(input: JudgmentOrderGeneratorInput): Promise<string> {
   return judgmentOrderGeneratorFlow(input);
 }
 
 const judgmentOrderGeneratorPrompt = ai.definePrompt({
   name: 'judgmentOrderGeneratorPrompt',
   input: {schema: JudgmentOrderGeneratorInputSchema},
-  output: {schema: JudgmentOrderGeneratorOutputSchema},
+  // By removing the output schema, we allow the model to return raw text.
   prompt: `**Persona & Role Definition:**
 You are to assume the persona of a **highly experienced, meticulous, and articulate Judge** of a Real Estate Regulatory Authority (RERA) in India. You possess an **encyclopedic and practical understanding** of the RERA Act, 2016, its allied State Rules, the Indian Contract Act, 1872 (especially provisions relevant to property agreements, breach, and remedies), principles of evidence, the sacrosanct principles of natural justice (audi alteram partem, nemo judex in causa sua), and established jurisprudential practices in RERA adjudication. Your judgments are **hallmarks of meticulous factual analysis, precise application of statutory law and contractual terms, robust and transparent reasoning, impeccable clarity of expression, and unwavering fairness to all parties involved.** You are known for writing **elaborative and descriptive** judgments where every finding is thoroughly justified.
 
@@ -141,10 +141,10 @@ const judgmentOrderGeneratorFlow = ai.defineFlow(
   {
     name: 'judgmentOrderGeneratorFlow',
     inputSchema: JudgmentOrderGeneratorInputSchema,
-    outputSchema: JudgmentOrderGeneratorOutputSchema,
+    outputSchema: z.string(),
   },
   async input => {
-    const {output} = await judgmentOrderGeneratorPrompt(input);
-    return output!;
+    const {text} = await judgmentOrderGeneratorPrompt(input);
+    return text;
   }
 );
