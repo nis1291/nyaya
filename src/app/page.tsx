@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileText, Scale } from "lucide-react";
+import { LayoutTemplate, Scale } from "lucide-react";
 import Link from "next/link";
 
 export default function DashboardPage() {
@@ -14,7 +14,7 @@ export default function DashboardPage() {
           Your AI-Powered Legal Assistant for RERA Cases.
         </p>
         <p className="mt-2 text-md text-muted-foreground">
-          Streamline your workflow with intelligent case summarization and judgment drafting.
+          An integrated workspace for intelligent case summarization and judgment drafting.
         </p>
       </div>
 
@@ -22,17 +22,17 @@ export default function DashboardPage() {
         <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-xl font-semibold text-primary">
-              Case File Summarizer
+              Case Workspace
             </CardTitle>
-            <FileText className="h-6 w-6 text-accent" />
+            <LayoutTemplate className="h-6 w-6 text-accent" />
           </CardHeader>
           <CardContent>
             <CardDescription className="mb-4">
-              Upload or paste case documents to generate concise, RERA-focused summaries. Extract key information effortlessly.
+              Upload a case file to generate summaries, draft judgments, and interact with your document in a single, unified view.
             </CardDescription>
-            <Link href="/summarizer" passHref>
+            <Link href="/workspace" passHref>
               <Button className="w-full" variant="default">
-                Go to Summarizer
+                Go to Workspace
               </Button>
             </Link>
           </CardContent>
@@ -41,19 +41,26 @@ export default function DashboardPage() {
         <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-xl font-semibold text-primary">
-              Judgment Order Generator
+              Legacy Tools
             </CardTitle>
             <Scale className="h-6 w-6 text-accent" />
           </CardHeader>
           <CardContent>
             <CardDescription className="mb-4">
-              Draft complex judgment orders by providing case summaries and judicial insights. Let AI assist in meticulous drafting.
+              Access the original, separate summarizer and judgment generator pages. These are now deprecated.
             </CardDescription>
-            <Link href="/judgment-generator" passHref>
-              <Button className="w-full" variant="default">
-                Go to Generator
-              </Button>
-            </Link>
+            <div className="flex gap-4">
+              <Link href="/summarizer" passHref className="flex-1">
+                <Button className="w-full" variant="outline">
+                  Old Summarizer
+                </Button>
+              </Link>
+              <Link href="/judgment-generator" passHref className="flex-1">
+                <Button className="w-full" variant="outline">
+                  Old Generator
+                </Button>
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </div>

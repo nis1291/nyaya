@@ -38,7 +38,9 @@ export async function handleGenerateJudgment(
   }
 
   try {
-    const result = await judgmentOrderGenerator(validatedFields.data);
+    const resultText = await judgmentOrderGenerator(validatedFields.data);
+    // Wrap the raw string result in the object structure the frontend expects.
+    const result: JudgmentOrderGeneratorOutput = { draftJudgmentOrder: resultText };
     return { result };
   } catch (error) {
     console.error("Error in handleGenerateJudgment:", error);

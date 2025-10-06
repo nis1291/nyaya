@@ -1,34 +1,29 @@
-import { JudgmentGeneratorForm } from "@/components/features/judgment-generator-form";
-import { Card, CardDescription, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertCircle } from "lucide-react";
+import Link from "next/link";
 
-export default function JudgmentGeneratorPage() {
+export default function OldJudgmentGeneratorPage() {
   return (
-    <div className="space-y-8">
-       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Judgment Order Generator</h1>
-        <p className="text-muted-foreground mt-1">
-          Utilize AI to draft complex judgment orders by incorporating case summaries, judicial insights, and applicable legal provisions.
-        </p>
-      </div>
-      
-      <JudgmentGeneratorForm />
-
-      <Card className="bg-accent/10 border-accent/30">
+    <div className="space-y-8 flex flex-col items-center justify-center h-full">
+      <Card className="max-w-xl text-center shadow-lg">
         <CardHeader>
-          <CardTitle className="text-accent">Drafting Assistance</CardTitle>
+          <div className="mx-auto bg-primary/10 p-3 rounded-full">
+            <AlertCircle className="h-8 w-8 text-primary" />
+          </div>
+          <CardTitle className="mt-4 text-2xl">This Page is Deprecated</CardTitle>
         </CardHeader>
         <CardContent>
-          <CardDescription className="text-accent-foreground/80">
-            1. Input a validated case summary that contains all key details and arguments.
-            <br />
-            2. Provide any additional judicial insights, focus areas, or specific legal frameworks to guide the AI.
-            <br />
-            3. Enter the applicable statutory provisions and any judge-provided precedents. This forms the exclusive legal basis.
-            <br />
-            4. Click &quot;Generate Judgment Order&quot;.
-            <br />
-            5. The AI will produce a draft judgment. Review and modify it as necessary. The generated text can be copied.
+          <CardDescription className="text-base">
+            The Judgment Generator has been integrated into our new, unified Workspace to provide a more seamless workflow. Please use the Workspace for all new judgment drafting.
           </CardDescription>
+        </CardContent>
+        <CardContent>
+           <Link href="/workspace" passHref>
+              <Button>
+                Go to Workspace
+              </Button>
+            </Link>
         </CardContent>
       </Card>
     </div>

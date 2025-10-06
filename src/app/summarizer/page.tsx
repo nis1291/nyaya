@@ -1,35 +1,31 @@
-import { CaseSummarizerForm } from "@/components/features/case-summarizer-form";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertCircle } from "lucide-react";
+import Link from "next/link";
 
-export default function SummarizerPage() {
+export default function OldSummarizerPage() {
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Case File Summarizer</h1>
-        <p className="text-muted-foreground mt-1">
-          Leverage AI to quickly summarize your case documents and extract key information relevant to RERA.
-        </p>
-      </div>
-      
-      <CaseSummarizerForm />
-
-      <Card className="bg-accent/10 border-accent/30">
+    <div className="space-y-8 flex flex-col items-center justify-center h-full">
+      <Card className="max-w-xl text-center shadow-lg">
         <CardHeader>
-          <CardTitle className="text-accent">How it Works</CardTitle>
+          <div className="mx-auto bg-primary/10 p-3 rounded-full">
+            <AlertCircle className="h-8 w-8 text-primary" />
+          </div>
+          <CardTitle className="mt-4 text-2xl">This Page is Deprecated</CardTitle>
         </CardHeader>
         <CardContent>
-          <CardDescription className="text-accent-foreground/80">
-            1. Upload a plain text (.txt) file of your case document or paste the text directly into the editor.
-            <br />
-            2. Click &quot;Summarize Document&quot;.
-            <br />
-            3. Our AI, trained on RERA-specific contexts, will process the document.
-            <br />
-            4. Review the generated summary and extracted key details.
+          <CardDescription className="text-base">
+            The Case Summarizer has been integrated into our new, unified Workspace to provide a more seamless workflow. Please use the Workspace for all new case file processing.
           </CardDescription>
+        </CardContent>
+        <CardContent>
+           <Link href="/workspace" passHref>
+              <Button>
+                Go to Workspace
+              </Button>
+            </Link>
         </CardContent>
       </Card>
     </div>
   );
 }
-

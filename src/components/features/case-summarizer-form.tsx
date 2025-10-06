@@ -11,8 +11,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { UploadCloud, ClipboardPaste, Loader2, AlertCircle, CheckCircle } from "lucide-react";
+import { UploadCloud, Loader2, AlertCircle, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import * as pdfjsLib from "pdfjs-dist";
 
 const initialState: SummarizeFormState = {};
 
@@ -31,21 +33,34 @@ export function CaseSummarizerForm() {
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = React.useState<string | null>(null);
-  const [documentText, setDocumentText] = React.useState<string>("");
+  const [documentDataUri, setDocumentDataUri] = React.useState<string>("");
+
+    React.useEffect(() => {
+    try {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.js`;
+    } catch (error) {
+      console.error("Error setting pdf.js worker source:", error);
+    }
+  }, []);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      if (file.type === "text/plain") {
+      if (file.type === "text/plain" || file.type === "application/pdf") {
         try {
-          const text = await file.text();
-          setDocumentText(text);
-          setFileName(file.name);
-          toast({
-            title: "File Loaded",
-            description: `${file.name} has been loaded successfully.`,
-            variant: "default",
-          });
+          const reader = new FileReader();
+          reader.onload = (loadEvent) => {
+            const dataUri = loadEvent.target?.result as string;
+            setDocumentDataUri(dataUri);
+            setFileName(file.name);
+            toast({
+              title: "File Loaded",
+              description: `${file.name} has been loaded successfully.`,
+              variant: "default",
+            });
+          };
+          reader.readAsDataURL(file);
+
         } catch (error) {
           console.error("Error reading file:", error);
           toast({
@@ -57,7 +72,7 @@ export function CaseSummarizerForm() {
       } else {
         toast({
           title: "Invalid File Type",
-          description: "Please upload a .txt file.",
+          description: "Please upload a .txt or .pdf file.",
           variant: "destructive",
         });
       }
@@ -68,26 +83,6 @@ export function CaseSummarizerForm() {
     }
   };
 
-  const handlePaste = async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      setDocumentText(text);
-      setFileName(null); // Clear file name if pasting
-      toast({
-        title: "Text Pasted",
-        description: "Content pasted from clipboard.",
-        variant: "default",
-      });
-    } catch (error) {
-      console.error("Error pasting text:", error);
-      toast({
-        title: "Paste Error",
-        description: "Could not paste text from clipboard.",
-        variant: "destructive",
-      });
-    }
-  };
-  
   React.useEffect(() => {
     if (state.errors && typeof state.errors === 'string') {
       toast({
@@ -96,7 +91,6 @@ export function CaseSummarizerForm() {
         variant: "destructive",
       });
     } else if (state.errors && typeof state.errors === 'object') {
-      // Handle field specific errors if any, though current action only returns general error string
        const errorMessages = Object.values(state.errors).flat().join("\n");
        if (errorMessages) {
         toast({
@@ -110,7 +104,7 @@ export function CaseSummarizerForm() {
        toast({
         title: "Summarization Successful",
         description: "The document has been summarized.",
-        variant: "default", // 'default' often has a checkmark or similar positive indication
+        variant: "default",
       });
     }
   }, [state, toast]);
@@ -118,11 +112,12 @@ export function CaseSummarizerForm() {
 
   return (
     <form action={formAction} className="space-y-6">
+      <input type="hidden" name="documentDataUri" value={documentDataUri} />
       <Card className="shadow-md">
         <CardHeader>
-          <CardTitle className="text-2xl">Upload or Paste Document</CardTitle>
+          <CardTitle className="text-2xl">Upload Document</CardTitle>
           <CardDescription>
-            Upload a .txt file or paste the text content of your case document below.
+            Upload a .txt or .pdf file. Scanned PDFs are supported via OCR.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -134,43 +129,22 @@ export function CaseSummarizerForm() {
               onClick={() => fileInputRef.current?.click()}
             >
               <UploadCloud className="mr-2 h-5 w-5" />
-              Upload .txt File
+              Upload .txt or .pdf File
             </Button>
             <Input
               type="file"
               ref={fileInputRef}
               className="hidden"
-              accept=".txt"
+              accept=".txt,.pdf"
               onChange={handleFileChange}
             />
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full sm:flex-1"
-              onClick={handlePaste}
-            >
-              <ClipboardPaste className="mr-2 h-5 w-5" />
-              Paste Text
-            </Button>
           </div>
           {fileName && (
             <p className="text-sm text-muted-foreground">Loaded file: {fileName}</p>
           )}
-          <div>
-            <Label htmlFor="documentText" className="text-lg font-medium">Document Text</Label>
-            <Textarea
-              id="documentText"
-              name="documentText"
-              value={documentText}
-              onChange={(e) => setDocumentText(e.target.value)}
-              placeholder="Paste your document text here or upload a file..."
-              className="mt-2 min-h-[200px] text-sm leading-relaxed border-input focus:ring-primary"
-              required
-            />
-             {state.errors && typeof state.errors === 'object' && state.errors.documentText && (
-              <p className="text-sm text-destructive mt-1">{state.errors.documentText.join(', ')}</p>
+           {state.errors && typeof state.errors === 'object' && state.errors.documentDataUri && (
+              <p className="text-sm text-destructive mt-1">{state.errors.documentDataUri.join(', ')}</p>
             )}
-          </div>
         </CardContent>
         <CardFooter className="flex justify-end">
           <SubmitButton />
@@ -193,28 +167,91 @@ export function CaseSummarizerForm() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="summaryResult" className="text-lg font-medium">Case Summary</Label>
-              <Textarea
-                id="summaryResult"
-                value={state.result.summary}
-                readOnly
-                className="mt-2 min-h-[150px] bg-muted/30 text-sm leading-relaxed"
-              />
-            </div>
-            <div>
-              <Label htmlFor="keyDetailsResult" className="text-lg font-medium">Key RERA Details</Label>
-              <Textarea
-                id="keyDetailsResult"
-                value={state.result.keyDetails}
-                readOnly
-                className="mt-2 min-h-[150px] bg-muted/30 text-sm leading-relaxed"
-              />
-            </div>
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="item-1">
+                <AccordionTrigger>Overall Summary</AccordionTrigger>
+                <AccordionContent>
+                  <Textarea
+                    value={state.result.summary}
+                    readOnly
+                    className="mt-2 min-h-[150px] bg-muted/30 text-sm leading-relaxed"
+                  />
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="item-2">
+                <AccordionTrigger>Facts of the Case</AccordionTrigger>
+                <AccordionContent>
+                  <Textarea
+                    value={state.result.facts}
+                    readOnly
+                    className="mt-2 min-h-[150px] bg-muted/30 text-sm leading-relaxed"
+                  />
+                </AccordionContent>
+              </AccordionItem>
+               <AccordionItem value="item-3">
+                <AccordionTrigger>Complainant&apos;s Submissions</AccordionTrigger>
+                <AccordionContent>
+                  <Textarea
+                    value={state.result.complainantSubmissions}
+                    readOnly
+                    className="mt-2 min-h-[150px] bg-muted/30 text-sm leading-relaxed"
+                  />
+                </AccordionContent>
+              </AccordionItem>
+               <AccordionItem value="item-4">
+                <AccordionTrigger>Respondent&apos;s Submissions</AccordionTrigger>
+                <AccordionContent>
+                  <Textarea
+                    value={state.result.respondentSubmissions}
+                    readOnly
+                    className="mt-2 min-h-[150px] bg-muted/30 text-sm leading-relaxed"
+                  />
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="item-5">
+                <AccordionTrigger>Rejoinder</AccordionTrigger>
+                <AccordionContent>
+                  <Textarea
+                    value={state.result.rejoinder}
+                    readOnly
+                    className="mt-2 min-h-[100px] bg-muted/30 text-sm leading-relaxed"
+                  />
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="item-6">
+                <AccordionTrigger>Written Submissions</AccordionTrigger>
+                <AccordionContent>
+                  <Textarea
+                    value={state.result.writtenSubmissions}
+                    readOnly
+                    className="mt-2 min-h-[100px] bg-muted/30 text-sm leading-relaxed"
+                  />
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="item-7">
+                <AccordionTrigger>Annexures & Evidence</AccordionTrigger>
+                <AccordionContent>
+                  <Textarea
+                    value={state.result.annexures}
+                    readOnly
+                    className="mt-2 min-h-[100px] bg-muted/30 text-sm leading-relaxed"
+                  />
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="item-8">
+                <AccordionTrigger>Issues for Determination</AccordionTrigger>
+                <AccordionContent>
+                  <Textarea
+                    value={state.result.issues}
+                    readOnly
+                    className="mt-2 min-h-[100px] bg-muted/30 text-sm leading-relaxed"
+                  />
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </CardContent>
         </Card>
       )}
     </form>
   );
 }
-
