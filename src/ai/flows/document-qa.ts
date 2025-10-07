@@ -1,45 +1,70 @@
+
 'use server';
 /**
  * @fileOverview Answers questions about a provided document.
- *
- * - answerDocumentQuestion - A function that handles answering a question based on document context.
- * - DocumentQaInput - The input type for the answerDocumentQuestion function.
- * - DocumentQaOutput - The return type for the answerDocumentQuestion function.
  */
 
-import {ai, MODELS} from '@/ai/genkit';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import { DocumentQaInputSchema, DocumentQaOutputSchema, type DocumentQaInput, type DocumentQaOutput } from '@/app/workspace/types';
-import { z } from 'genkit';
 
+const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
 
 export async function answerDocumentQuestion(input: DocumentQaInput): Promise<DocumentQaOutput> {
-  return documentQaFlow(input);
-}
+  const { documentDataUri, question } = input;
+  
+  const isFileUri = documentDataUri.startsWith('https://generativelanguage.googleapis.com');
+  
+  const model = genAI.getGenerativeModel({ 
+    model: 'gemini-2.0-flash-exp',
+    generationConfig: {
+      temperature: 0.3,
+      responseMimeType: 'application/json',
+      responseSchema: DocumentQaOutputSchema,
+    },
+  });
 
-const prompt = ai.definePrompt({
-  name: 'documentQaPrompt',
-  input: {schema: DocumentQaInputSchema},
-  output: {schema: DocumentQaOutputSchema},
-  prompt: `You are a helpful assistant. Your task is to answer the user's question based *only* on the content of the document provided.
+  const prompt = `You are a helpful assistant. Your task is to answer the user's question based *only* on the content of the document provided.
 
 Do not use any external knowledge or information not present in the document. If the answer cannot be found within the document, state that clearly.
 
-The document is provided: {{media url=documentDataUri}}
+User's Question: "${question}"
 
-User's Question:
-"{{{question}}}"
+Provide your answer as a JSON object with this structure:
+{
+  "answer": "Your detailed answer here"
+}`;
 
-Based on the document, provide a clear and concise answer to the question.`,
-});
-
-const documentQaFlow = ai.defineFlow(
-  {
-    name: 'documentQaFlow',
-    inputSchema: DocumentQaInputSchema,
-    outputSchema: DocumentQaOutputSchema,
-  },
-  async input => {
-    const {output} = await prompt({...input}, {model: MODELS.QA});
-    return output!;
+  let result;
+  
+  if (isFileUri) {
+    // Use Gemini File API reference
+    result = await model.generateContent([
+      {
+        fileData: {
+          fileUri: documentDataUri,
+          mimeType: 'application/pdf',
+        },
+      },
+      { text: prompt },
+    ]);
+  } else {
+    // Use data URI (inline data)
+    const base64Data = documentDataUri.split(',')[1];
+    const mimeType = documentDataUri.match(/data:(.*?);/)?.[1] || 'application/pdf';
+    
+    result = await model.generateContent([
+      {
+        inlineData: {
+          data: base64Data,
+          mimeType,
+        },
+      },
+      { text: prompt },
+    ]);
   }
-);
+
+  const response = result.response;
+  const text = response.text();
+  
+  return JSON.parse(text);
+}
