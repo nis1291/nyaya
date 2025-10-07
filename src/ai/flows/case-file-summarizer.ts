@@ -42,9 +42,9 @@ const prompt = ai.definePrompt({
   output: {schema: SummarizeCaseFileOutputSchema},
   prompt: `You are an expert legal assistant specializing in Real Estate Regulatory Authority (RERA) cases in India. Your task is to meticulously analyze the provided case document (which may be a scanned PDF or text) and create a highly structured, accurate, and detailed summary that can be used for drafting a judgment.
 
-The document is provided as a data URI: {{media url=documentDataUri}}
+The document is provided: {{media url=documentDataUri}}
 
-First, perform OCR on all pages of the document if it is a PDF to extract all text. Then, carefully read and analyze the entire extracted text to identify and segregate the different components of the legal filing.
+Use your native vision capabilities to analyze the entire document, including text, images, diagrams, charts, and tables across all pages (up to 1000 pages). Carefully read and analyze the content to identify and segregate the different components of the legal filing.
 
 Based on your analysis, populate the following fields. Be precise and comprehensive for each section:
 

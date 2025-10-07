@@ -9,6 +9,7 @@
 
 import {ai, MODELS} from '@/ai/genkit';
 import { DocumentQaInputSchema, DocumentQaOutputSchema, type DocumentQaInput, type DocumentQaOutput } from '@/app/workspace/types';
+import { z } from 'genkit';
 
 
 export async function answerDocumentQuestion(input: DocumentQaInput): Promise<DocumentQaOutput> {
@@ -23,7 +24,7 @@ const prompt = ai.definePrompt({
 
 Do not use any external knowledge or information not present in the document. If the answer cannot be found within the document, state that clearly.
 
-The document is provided as a data URI: {{media url=documentDataUri}}
+The document is provided: {{media url=documentDataUri}}
 
 User's Question:
 "{{{question}}}"

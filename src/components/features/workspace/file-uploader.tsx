@@ -16,6 +16,8 @@ export type FileUploaderState = {
   name: string | null;
   dataUri: string;
   text: string;
+  geminiFileUri?: string; // URI from Gemini File API
+  isLargeFile?: boolean; // Flag to indicate if using File API
 };
 
 interface FileUploaderProps {
@@ -49,54 +51,81 @@ export function FileUploader({
     if (!file) return;
 
     const { name, type } = file;
+    const fileSizeMB = file.size / (1024 * 1024);
+    const isLargeFile = fileSizeMB > 5; // Use File API for files > 5MB
 
     try {
       let text = "";
       let dataUri = "";
+      let geminiFileUri = undefined;
 
-      const reader = new FileReader();
+      if (type === "application/pdf" && isLargeFile) {
+        // Use Gemini File API for large PDFs
+        toast({
+          title: "Uploading Large File",
+          description: "Uploading to Gemini File API for optimal processing...",
+        });
 
-      // We always need the dataUri for PDF and potentially for other multimodal inputs
-      dataUri = await new Promise<string>((resolve, reject) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        const { handleFileUpload } = await import('@/app/workspace/upload-actions');
+        const result = await handleFileUpload(formData);
+        
+        if (!result.success || !result.file) {
+          throw new Error(result.error || 'Upload failed');
+        }
+        
+        geminiFileUri = result.file.uri;
+        
+        toast({
+          title: "Upload Complete",
+          description: `${name} uploaded successfully (${fileSizeMB.toFixed(1)} MB)`,
+        });
+      } else {
+        // Use data URI for smaller files
+        const reader = new FileReader();
+        dataUri = await new Promise<string>((resolve, reject) => {
           reader.onload = (loadEvent) => resolve(loadEvent.target?.result as string);
           reader.onerror = reject;
           reader.readAsDataURL(file);
-      });
+        });
 
-      // For non-PDF types that we want to extract text from on the client-side
-      if (type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") { // DOCX
-        const arrayBuffer = await file.arrayBuffer();
-        const { value } = await mammoth.extractRawText({ arrayBuffer });
-        text = value;
-      } else if (type === "text/plain") { // TXT
-        text = await file.text();
-      } else if (type !== "application/pdf") {
-         toast({
-          title: "Unsupported File Type",
-          description: "This file type is not supported for client-side text extraction. Sending file directly to AI.",
+        // For non-PDF types that we want to extract text from on the client-side
+        if (type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+          const arrayBuffer = await file.arrayBuffer();
+          const { value } = await mammoth.extractRawText({ arrayBuffer });
+          text = value;
+        } else if (type === "text/plain") {
+          text = await file.text();
+        } else if (type !== "application/pdf") {
+          toast({
+            title: "Unsupported File Type",
+            description: "This file type is not supported for client-side text extraction. Sending file directly to AI.",
+          });
+        }
+        
+        toast({
+          title: "File Loaded",
+          description: `${name} is ready to be processed.`,
         });
       }
 
-
-      onFileSelect({ name, dataUri, text });
-      toast({
-        title: "File Loaded",
-        description: `${name} is ready to be processed.`,
-      });
+      onFileSelect({ name, dataUri, text, geminiFileUri, isLargeFile });
     } catch (error) {
       console.error("Error reading file:", error);
       toast({
         title: "Error Reading File",
-        description: "Could not read or process the selected file.",
+        description: error instanceof Error ? error.message : "Could not read or process the selected file.",
         variant: "destructive",
       });
     } finally {
-        if (fileInputRef.current) fileInputRef.current.value = "";
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
   const onSummarize = async () => {
-    const { dataUri, text, name } = workspaceState.file;
+    const { dataUri, text, name, geminiFileUri, isLargeFile } = workspaceState.file;
     if (!name) {
       toast({
         title: "No file selected",
@@ -110,8 +139,8 @@ export function FileUploader({
     dispatch({ type: "SET_SUMMARY_STATE", payload: { result: undefined, errors: undefined } });
 
     const formData = new FormData();
-    // For PDF, we send the data URI. For text-based files, we can also craft one if needed.
-    const finalDataUri = dataUri || `data:text/plain;base64,${btoa(unescape(encodeURIComponent(text)))}`;
+    // Use Gemini File URI if available (for large files), otherwise use data URI
+    const finalDataUri = geminiFileUri || dataUri || `data:text/plain;base64,${btoa(unescape(encodeURIComponent(text)))}`;
     formData.append("documentDataUri", finalDataUri);
 
     const resultState = await handleSummarize(workspaceState.summary, formData);
@@ -129,7 +158,7 @@ export function FileUploader({
     } else if (resultState.result) {
         toast({
         title: "Summarization Complete",
-        description: "The document has been successfully summarized.",
+        description: "The document has been successfully summarized using " + (isLargeFile ? "Gemini's native vision capabilities" : "inline processing") + ".",
       });
     }
   };

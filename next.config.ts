@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  serverActions: {
+    bodySizeLimit: '50mb', // Increased to support larger PDF uploads
+  },
   images: {
     remotePatterns: [
       {
