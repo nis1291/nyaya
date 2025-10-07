@@ -13,11 +13,32 @@ import {ai, MODELS} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const RefineJudgmentOrderInputSchema = z.object({
-  caseSummary: z.string().describe('The original validated summary of the case.'),
-  judicialInsights: z.string().describe('The original judicial insights and focus areas.'),
-  applicableStatutesAndPrecedents: z.string().describe('The original applicable statutory provisions and precedents.'),
-  previousDraft: z.string().describe('The previous draft of the judgment order that needs refinement.'),
-  refinementInstruction: z.string().describe('The user-provided instruction for how to refine the draft.'),
+  caseSummary: z
+    .string()
+    .describe('The original validated case summary used for the draft.'),
+  judicialInsights: z
+    .string()
+    .describe(
+      'The original judicial insights and focus areas used for the draft.'
+    ),
+  applicableStatutesAndPrecedents: z
+    .string()
+    .describe(
+      'The original applicable statutory provisions and precedents used for the draft.'
+    ),
+  finalizedIssues: z
+    .string()
+    .describe(
+      'The finalized list of legal and factual issues for determination.'
+    ),
+  previousDraft: z
+    .string()
+    .describe('The previous draft of the judgment order to be refined.'),
+  refinementInstruction: z
+    .string()
+    .describe(
+      "The judge's specific instruction or feedback on how to refine the draft (e.g., 'Make Issue #2 more elaborate', 'Rephrase the final order')."
+    ),
 });
 export type RefineJudgmentOrderInput = z.infer<typeof RefineJudgmentOrderInputSchema>;
 
@@ -50,6 +71,8 @@ Your goal is to revise the \`[PREVIOUS_DRAFT]\` based on the user's \`[REFINEMEN
     {{{judicialInsights}}}
 *   **Original Legal Basis:**
     {{{applicableStatutesAndPrecedents}}}
+*   **Finalized Issues for Determination:**
+    {{{finalizedIssues}}}
 *   **Previous Draft Judgment (The document to be refined):**
     {{{previousDraft}}}
 *   **User's Refinement Instruction (The change you must implement):**

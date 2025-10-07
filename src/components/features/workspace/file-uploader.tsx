@@ -53,7 +53,7 @@ export function FileUploader({
     try {
       let text = "";
       let dataUri = "";
-      
+
       const reader = new FileReader();
 
       // We always need the dataUri for PDF and potentially for other multimodal inputs
@@ -113,11 +113,12 @@ export function FileUploader({
     // For PDF, we send the data URI. For text-based files, we can also craft one if needed.
     const finalDataUri = dataUri || `data:text/plain;base64,${btoa(unescape(encodeURIComponent(text)))}`;
     formData.append("documentDataUri", finalDataUri);
-    
+
     const resultState = await handleSummarize(workspaceState.summary, formData);
 
-    dispatch({ type: "SET_SUMMARY_STATE", payload: resultState });
-    dispatch({ type: "SET_IS_SUMMARIZING", payload: false });
+    dispatch({ type: 'SET_SUMMARY_STATE', payload: resultState });
+    dispatch({ type: 'SYNC_ISSUES_FROM_SUMMARY' });
+    dispatch({ type: 'SET_IS_SUMMARIZING', payload: false });
 
     if (resultState.errors) {
        toast({

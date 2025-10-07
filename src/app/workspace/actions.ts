@@ -64,3 +64,5 @@ export async function handleRefineJudgment(
     const result = await refineJudgmentOrder(input);
     return result;
 }
+
+export type { JudgmentInputSchema };

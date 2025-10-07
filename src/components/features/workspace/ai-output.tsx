@@ -48,6 +48,7 @@ const RefineSection = ({ workspaceState, dispatch }: AiOutputProps) => {
                 caseSummary: Object.values(summary.result || {}).join("\n\n"),
                 judicialInsights,
                 applicableStatutesAndPrecedents,
+                finalizedIssues: workspaceState.finalizedIssues,
                 previousDraft: judgment.result?.draftJudgmentOrder || "",
                 refinementInstruction: instruction,
             });

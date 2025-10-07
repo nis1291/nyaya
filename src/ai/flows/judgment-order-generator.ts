@@ -26,6 +26,11 @@ const JudgmentOrderGeneratorInputSchema = z.object({
     .describe(
       'Applicable statutory provisions and judge-provided precedents (exclusive legal basis).'
     ),
+  finalizedIssues: z
+    .string()
+    .describe(
+      'The final list of legal and factual issues for determination, as reviewed and approved by the judge.'
+    ),
 });
 export type JudgmentOrderGeneratorInput = z.infer<typeof JudgmentOrderGeneratorInputSchema>;
 
@@ -60,13 +65,15 @@ Your primary task is to draft a **comprehensive, elaborately reasoned, profoundl
     {{{judicialInsights}}}
 *   **Applicable Statutory Provisions & Judge-Provided Precedents (Exclusive Legal Basis for Citations):**
     {{{applicableStatutesAndPrecedents}}}
+*   **Finalized Issues for Determination (EXCLUSIVE LIST - Analyze ONLY These Issues):**
+    {{{finalizedIssues}}}
 
 **Mandatory Structural and Content Requirements for the Judgment:**
 The judgment MUST be structured with the following sections, and ALL analytical content must be presented in **clearly numbered, distinct, and well-developed paragraphs** for precision, ease of reference, and to demonstrate thoroughness. Aim for an **elaborative and descriptive** style throughout the analytical sections.
 
 1.  **Standard Preamble:** (Include placeholders: Complainant(s) vs. Respondent(s), Complaint No., Date of Order, Project Name, and Coram: e.g., "Mr. [Name], Chairperson", "Mr./Ms. [Name], Member").
 2.  **Factual Background / Matrix of the Case:** (Derive predominantly from \`[JUDICIALLY_VALIDATED_CASE_SUMMARY]\`. Concisely narrate undisputed facts, event sequences, and core party contentions. This should mirror the initial factual recital in a formal RERA judgment, demonstrating a grasp of the case's genesis).
-3.  **Issues for Consideration:** (List the specific issues for determination as framed in \`[JUDICIALLY_VALIDATED_CASE_SUMMARY]\` or as guided by \`[JUDICIAL_INSIGHTS_AND_FOCUS_AREAS]\`. Frame them as precise legal questions to be answered).
+3.  **Issues for Consideration:** (List the specific issues for determination EXACTLY as provided in \`[FINALIZED_ISSUES_FOR_DETERMINATION]\`. These are the ONLY issues you must analyze. Do not add, remove, or modify these issues).
 
 4.  **Analysis, Reasoning, and Findings on Each Issue (CRITICAL SECTION - DEMANDING ELABORATION & DEPTH):**
     This is the substantive core of the judgment. For *each* Issue for Consideration identified above:

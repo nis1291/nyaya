@@ -16,6 +16,10 @@ import type { SummarizeFormState } from "@/app/summarizer/actions";
 import type { GenerateJudgmentFormState } from "@/app/judgment-generator/actions";
 import type { DocumentQaState } from "@/app/workspace/types";
 
+// Placeholder types, assuming these are defined elsewhere
+type SummarizeCaseFileOutput = any;
+type JudgmentState = any;
+
 export type WorkspaceState = {
   file: FileUploaderState;
   summary: SummarizeFormState;
@@ -26,6 +30,7 @@ export type WorkspaceState = {
   isSummarizing: boolean;
   isGenerating: boolean;
   isRefining: boolean;
+  finalizedIssues: string; // Added for editable issues
 };
 
 type WorkspaceAction =
@@ -37,7 +42,9 @@ type WorkspaceAction =
   | { type: "UPDATE_STATUTES"; payload: string }
   | { type: "SET_IS_SUMMARIZING"; payload: boolean }
   | { type: "SET_IS_GENERATING"; payload: boolean }
-  | { type: "SET_IS_REFINING"; payload: boolean };
+  | { type: "SET_IS_REFINING"; payload: boolean }
+  | { type: "SET_FINALIZED_ISSUES"; payload: string } // Action for setting finalized issues
+  | { type: "SYNC_ISSUES_FROM_SUMMARY" }; // Action to sync issues from summary
 
 const initialState: WorkspaceState = {
   file: {
@@ -53,6 +60,7 @@ const initialState: WorkspaceState = {
   isSummarizing: false,
   isGenerating: false,
   isRefining: false,
+  finalizedIssues: "", // Initialized finalizedIssues
 };
 
 function workspaceReducer(
@@ -78,8 +86,12 @@ function workspaceReducer(
       return { ...state, isGenerating: action.payload };
     case "SET_IS_REFINING":
       return { ...state, isRefining: action.payload };
-    default:
-      return state;
+    case 'SET_FINALIZED_ISSUES':
+        return { ...state, finalizedIssues: action.payload };
+      case 'SYNC_ISSUES_FROM_SUMMARY':
+        return { ...state, finalizedIssues: state.summary.result?.issues || '' };
+      default:
+        return state;
   }
 }
 
@@ -89,7 +101,7 @@ export function WorkspaceLayout() {
   const handleFileSelect = (fileState: FileUploaderState) => {
     dispatch({ type: "SET_FILE", payload: fileState });
   };
-  
+
   return (
     <PanelGroup direction="horizontal" className="h-[calc(100vh-10rem)] w-full">
       <Panel defaultSize={25} minSize={20}>

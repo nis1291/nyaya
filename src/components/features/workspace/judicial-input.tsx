@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { handleGenerateJudgment } from "@/app/judgment-generator/actions";
 import { type WorkspaceState } from "./workspace-layout";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 
 interface JudicialInputProps {
   workspaceState: WorkspaceState;
@@ -23,6 +24,7 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
     summary,
     judicialInsights,
     applicableStatutesAndPrecedents,
+    finalizedIssues,
     isGenerating
   } = workspaceState;
 
@@ -35,10 +37,10 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
         });
         return;
     }
-    if (!judicialInsights || !applicableStatutesAndPrecedents) {
+    if (!judicialInsights || !applicableStatutesAndPrecedents || !finalizedIssues) {
         toast({
             title: "Missing Judicial Inputs",
-            description: "Please provide insights and statutes before generating.",
+            description: "Please provide insights, statutes, and finalize the issues before generating.",
             variant: "destructive"
         });
         return;
@@ -52,9 +54,10 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
     formData.append("caseSummary", fullSummary);
     formData.append("judicialInsights", judicialInsights);
     formData.append("applicableStatutesAndPrecedents", applicableStatutesAndPrecedents);
+    formData.append("finalizedIssues", finalizedIssues);
 
     const resultState = await handleGenerateJudgment(workspaceState.judgment, formData);
-    
+
     dispatch({ type: "SET_JUDGMENT_STATE", payload: resultState });
     dispatch({ type: "SET_IS_GENERATING", payload: false });
 
@@ -78,37 +81,63 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
       <CardHeader>
         <CardTitle>Judicial Inputs</CardTitle>
         <CardDescription>
-          Provide insights and legal context to guide the AI.
+          Provide your insights, observations, and applicable laws/precedents to inform the AI-generated judgment.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-1 min-h-0">
-          <ScrollArea className="h-full pr-4">
-            <div className="flex flex-col gap-4">
-                <div className="space-y-2">
-                <Label htmlFor="judicialInsights">
-                    Judicial Insights &amp; Focus Areas
-                </Label>
-                <Textarea
-                    id="judicialInsights"
-                    placeholder="Enter specific judicial insights, focus areas, or preliminary observations to be applied..."
-                    className="min-h-[150px] text-sm"
-                    value={judicialInsights}
-                    onChange={(e) => dispatch({ type: "UPDATE_JUDICIAL_INSIGHTS", payload: e.target.value })}
-                />
-                </div>
-                <div className="space-y-2">
-                <Label htmlFor="applicableStatutes">
-                    Applicable Statutes &amp; Precedents
-                </Label>
-                <Textarea
-                    id="applicableStatutes"
-                    placeholder="Enter applicable statutory provisions and any judge-provided precedents here..."
-                    className="min-h-[150px] text-sm"
-                    value={applicableStatutesAndPrecedents}
-                    onChange={(e) => dispatch({ type: "UPDATE_STATUTES", payload: e.target.value })}
-                />
-                </div>
+        <ScrollArea className="h-full pr-4">
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="finalizedIssues" className="text-base font-semibold">
+                Issues for Determination <span className="text-destructive">*</span>
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                Edit, add, delete, or rephrase the legal issues that will be analyzed in the judgment. These issues will structure the legal analysis.
+              </p>
+              <Textarea
+                id="finalizedIssues"
+                placeholder="List the key legal and factual issues for determination..."
+                value={finalizedIssues}
+                onChange={(e) => dispatch({ type: 'SET_FINALIZED_ISSUES', payload: e.target.value })}
+                className="min-h-[150px]"
+              />
+              {summary.result?.issues && (
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => dispatch({ type: 'SYNC_ISSUES_FROM_SUMMARY' })}
+                  className="mt-2"
+                >
+                  Reset to AI-Generated Issues
+                </Button>
+              )}
             </div>
+            <Separator />
+            <div className="space-y-2">
+            <Label htmlFor="judicialInsights">
+                Judicial Insights &amp; Focus Areas
+            </Label>
+            <Textarea
+                id="judicialInsights"
+                placeholder="Enter specific judicial insights, focus areas, or preliminary observations to be applied..."
+                className="min-h-[150px] text-sm"
+                value={judicialInsights}
+                onChange={(e) => dispatch({ type: "UPDATE_JUDICIAL_INSIGHTS", payload: e.target.value })}
+            />
+            </div>
+            <div className="space-y-2">
+            <Label htmlFor="applicableStatutes">
+                Applicable Statutes &amp; Precedents
+            </Label>
+            <Textarea
+                id="applicableStatutes"
+                placeholder="Enter applicable statutory provisions and any judge-provided precedents here..."
+                className="min-h-[150px] text-sm"
+                value={applicableStatutesAndPrecedents}
+                onChange={(e) => dispatch({ type: "UPDATE_STATUTES", payload: e.target.value })}
+            />
+            </div>
+          </div>
         </ScrollArea>
       </CardContent>
       <CardFooter>
