@@ -9,7 +9,7 @@
  *  - JudgmentOrderGeneratorOutput - The return type for the judgmentOrderGenerator function.
  */
 
-import {ai} from '@/ai/genkit';
+import {ai, MODELS} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const JudgmentOrderGeneratorInputSchema = z.object({
@@ -144,7 +144,7 @@ const judgmentOrderGeneratorFlow = ai.defineFlow(
     outputSchema: z.string(),
   },
   async input => {
-    const {text} = await judgmentOrderGeneratorPrompt(input);
+    const {text} = await judgmentOrderGeneratorPrompt(input, {model: MODELS.JUDGMENT});
     return text;
   }
 );

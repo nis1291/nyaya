@@ -7,7 +7,7 @@
  * - SummarizeCaseFileOutput - The return type for the summarizeCaseFile function.
  */
 
-import {ai} from '@/ai/genkit';
+import {ai, MODELS} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const SummarizeCaseFileInputSchema = z.object({
@@ -65,7 +65,7 @@ const summarizeCaseFileFlow = ai.defineFlow(
     outputSchema: SummarizeCaseFileOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
+    const {output} = await prompt(input, {model: MODELS.SUMMARIZATION});
     return output!;
   }
 );

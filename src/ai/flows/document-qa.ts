@@ -7,7 +7,7 @@
  * - DocumentQaOutput - The return type for the answerDocumentQuestion function.
  */
 
-import {ai} from '@/ai/genkit';
+import {ai, MODELS} from '@/ai/genkit';
 import { DocumentQaInputSchema, DocumentQaOutputSchema, type DocumentQaInput, type DocumentQaOutput } from '@/app/workspace/types';
 
 
@@ -38,7 +38,7 @@ const documentQaFlow = ai.defineFlow(
     outputSchema: DocumentQaOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
+    const {output} = await prompt({...input}, {model: MODELS.QA});
     return output!;
   }
 );

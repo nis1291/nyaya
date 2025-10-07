@@ -9,7 +9,7 @@
  *  - RefineJudgmentOrderOutput - The return type for the refineJudgmentOrder function.
  */
 
-import {ai} from '@/ai/genkit';
+import {ai, MODELS} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const RefineJudgmentOrderInputSchema = z.object({
@@ -75,7 +75,7 @@ const refineJudgmentOrderFlow = ai.defineFlow(
     outputSchema: RefineJudgmentOrderOutputSchema,
   },
   async input => {
-    const {output} = await refineJudgmentOrderPrompt(input);
+    const {output} = await refineJudgmentOrderPrompt(input, {model: MODELS.JUDGMENT});
     return output!;
   }
 );
