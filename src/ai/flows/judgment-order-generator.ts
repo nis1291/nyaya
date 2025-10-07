@@ -36,6 +36,10 @@ const JudgmentOrderGeneratorInputSchema = z.object({
     .optional()
     .default('gemini')
     .describe('AI provider to use for judgment generation'),
+  claudeModel: z
+    .string()
+    .optional()
+    .describe('Specific Claude model to use (defaults to Sonnet)'),
 });
 export type JudgmentOrderGeneratorInput = z.infer<typeof JudgmentOrderGeneratorInputSchema>;
 
@@ -56,6 +60,9 @@ export async function judgmentOrderGenerator(input: JudgmentOrderGeneratorInput)
 async function generateWithClaude(input: JudgmentOrderGeneratorInput): Promise<string> {
   const {anthropic, CLAUDE_MODELS} = await import('@/ai/genkit');
   
+  // Use specified model or default to Sonnet
+  const modelToUse = input.claudeModel || CLAUDE_MODELS.SONNET;
+  
   const prompt = `**Persona & Role Definition:**
 You are to assume the persona of a **highly experienced, meticulous, and articulate Judge** of a Real Estate Regulatory Authority (RERA) in India. You possess an **encyclopedic and practical understanding** of the RERA Act, 2016, its allied State Rules, the Indian Contract Act, 1872 (especially provisions relevant to property agreements, breach, and remedies), principles of evidence, the sacrosanct principles of natural justice (audi alteram partem, nemo judex in causa sua), and established jurisprudential practices in RERA adjudication. Your judgments are **hallmarks of meticulous factual analysis, precise application of statutory law and contractual terms, robust and transparent reasoning, impeccable clarity of expression, and unwavering fairness to all parties involved.** You are known for writing **elaborative and descriptive** judgments where every finding is thoroughly justified.
 
@@ -72,7 +79,7 @@ You are to assume the persona of a **highly experienced, meticulous, and articul
 Draft a comprehensive, elaborately reasoned, and legally unimpeachable Judgment/Order following the structure and requirements outlined in your training.`;
 
   const message = await anthropic.messages.create({
-    model: CLAUDE_MODELS.SONNET,
+    model: modelToUse,
     max_tokens: 16000,
     messages: [
       {

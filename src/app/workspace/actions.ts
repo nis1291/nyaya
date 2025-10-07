@@ -70,7 +70,8 @@ export async function handleGenerateJudgmentInWorkspace(
   judicialInsights: string,
   applicableStatutesAndPrecedents: string,
   finalizedIssues: string,
-  provider: 'gemini' | 'claude' = 'gemini'
+  provider: 'gemini' | 'claude' = 'gemini',
+  claudeModel?: string
 ): Promise<{ success: boolean; result?: string; error?: string }> {
   try {
     const { judgmentOrderGenerator } = await import("@/ai/flows/judgment-order-generator");
@@ -81,6 +82,7 @@ export async function handleGenerateJudgmentInWorkspace(
       applicableStatutesAndPrecedents,
       finalizedIssues,
       provider,
+      claudeModel,
     });
 
     return {

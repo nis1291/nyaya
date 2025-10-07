@@ -21,6 +21,23 @@ interface JudicialInputProps {
 export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) {
   const { toast } = useToast();
 
+  React.useEffect(() => {
+    async function fetchModels() {
+      try {
+        const response = await fetch('/api/claude-models');
+        if (response.ok) {
+          const models = await response.json();
+          setAvailableModels(models);
+        }
+      } catch (error) {
+        console.error('Failed to fetch Claude models:', error);
+      }
+    }
+    if (aiProvider === 'claude') {
+      fetchModels();
+    }
+  }, [aiProvider]);
+
   const {
     summary,
     judicialInsights,
@@ -30,6 +47,8 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
   } = workspaceState;
 
   const [aiProvider, setAiProvider] = React.useState<'gemini' | 'claude'>('gemini');
+  const [claudeModel, setClaudeModel] = React.useState('claude-3-5-sonnet-20241022');
+  const [availableModels, setAvailableModels] = React.useState<any[]>([]);
 
   const onGenerate = async () => {
     if (!summary.result?.summary) {
@@ -59,6 +78,9 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
     formData.append("applicableStatutesAndPrecedents", applicableStatutesAndPrecedents);
     formData.append("finalizedIssues", finalizedIssues);
     formData.append("aiProvider", aiProvider);
+    if (aiProvider === 'claude') {
+      formData.append("claudeModel", claudeModel);
+    }
 
     const resultState = await handleGenerateJudgment(workspaceState.judgment, formData);
 
@@ -145,17 +167,40 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
         </ScrollArea>
       </CardContent>
       <CardFooter>
-        <div className="space-y-2 w-full">
-          <Label htmlFor="ai-provider">AI Provider</Label>
-          <Select value={aiProvider} onValueChange={(value: 'gemini' | 'claude') => setAiProvider(value)}>
-            <SelectTrigger id="ai-provider">
-              <SelectValue placeholder="Select AI provider" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="gemini">Google Gemini 2.5 Pro</SelectItem>
-              <SelectItem value="claude">Anthropic Claude 3.5 Sonnet</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="space-y-4 w-full">
+          <div className="space-y-2">
+            <Label htmlFor="ai-provider">AI Provider</Label>
+            <Select value={aiProvider} onValueChange={(value: 'gemini' | 'claude') => setAiProvider(value)}>
+              <SelectTrigger id="ai-provider">
+                <SelectValue placeholder="Select AI provider" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="gemini">Google Gemini 2.5 Pro</SelectItem>
+                <SelectItem value="claude">Anthropic Claude</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {aiProvider === 'claude' && (
+            <div className="space-y-2">
+              <Label htmlFor="claude-model">Claude Model</Label>
+              <Select value={claudeModel} onValueChange={setClaudeModel}>
+                <SelectTrigger id="claude-model">
+                  <SelectValue placeholder="Select Claude model" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet (Recommended)</SelectItem>
+                  <SelectItem value="claude-3-5-haiku-20241022">Claude 3.5 Haiku (Faster)</SelectItem>
+                  <SelectItem value="claude-3-opus-20240229">Claude 3 Opus (Most Capable)</SelectItem>
+                  {availableModels.map((model) => (
+                    <SelectItem key={model.id} value={model.id}>
+                      {model.display_name || model.id}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
 
         <Button
