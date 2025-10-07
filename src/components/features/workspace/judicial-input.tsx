@@ -21,6 +21,18 @@ interface JudicialInputProps {
 export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) {
   const { toast } = useToast();
 
+  const {
+    summary,
+    judicialInsights,
+    applicableStatutesAndPrecedents,
+    finalizedIssues,
+    isGenerating
+  } = workspaceState;
+
+  const [aiProvider, setAiProvider] = React.useState<'gemini' | 'claude'>('gemini');
+  const [claudeModel, setClaudeModel] = React.useState('claude-3-5-sonnet-20241022');
+  const [availableModels, setAvailableModels] = React.useState<any[]>([]);
+
   React.useEffect(() => {
     async function fetchModels() {
       try {
@@ -37,18 +49,6 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
       fetchModels();
     }
   }, [aiProvider]);
-
-  const {
-    summary,
-    judicialInsights,
-    applicableStatutesAndPrecedents,
-    finalizedIssues,
-    isGenerating
-  } = workspaceState;
-
-  const [aiProvider, setAiProvider] = React.useState<'gemini' | 'claude'>('gemini');
-  const [claudeModel, setClaudeModel] = React.useState('claude-3-5-sonnet-20241022');
-  const [availableModels, setAvailableModels] = React.useState<any[]>([]);
 
   const onGenerate = async () => {
     if (!summary.result?.summary) {
