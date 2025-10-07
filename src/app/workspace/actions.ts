@@ -28,13 +28,13 @@ export async function handleDocumentQa(
       errors: validatedFields.error.flatten().fieldErrors,
     };
   }
-    
+
   const userMessage: DocumentQaMessage = { role: 'user', content: question };
 
   try {
     const result = await answerDocumentQuestion(validatedFields.data);
     const assistantMessage: DocumentQaMessage = { role: 'assistant', content: result.answer };
-    
+
     return {
         ...prevState,
         messages: [...prevState.messages, userMessage, assistantMessage],
@@ -63,6 +63,41 @@ export async function handleRefineJudgment(
 ): Promise<RefineJudgmentOrderOutput> {
     const result = await refineJudgmentOrder(input);
     return result;
+}
+
+export async function handleGenerateJudgmentInWorkspace(
+  caseSummary: string,
+  judicialInsights: string,
+  applicableStatutesAndPrecedents: string,
+  finalizedIssues: string,
+  provider: 'gemini' | 'claude' = 'gemini'
+): Promise<{ success: boolean; result?: string; error?: string }> {
+  try {
+    const { judgmentOrderGenerator } = await import("@/ai/flows/judgment-order-generator");
+
+    const result = await judgmentOrderGenerator({
+      caseSummary,
+      judicialInsights,
+      applicableStatutesAndPrecedents,
+      finalizedIssues,
+      provider,
+    });
+
+    return {
+      success: true,
+      result: result.judgment,
+    };
+  } catch (error) {
+    console.error("Error generating judgment:", error);
+    let errorMessage = "Failed to generate judgment. Please try again.";
+    if (error instanceof Error) {
+      errorMessage = error.message;
+    }
+    return {
+      success: false,
+      error: errorMessage,
+    };
+  }
 }
 
 export type { JudgmentInputSchema };

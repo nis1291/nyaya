@@ -31,6 +31,11 @@ const JudgmentOrderGeneratorInputSchema = z.object({
     .describe(
       'The final list of legal and factual issues for determination, as reviewed and approved by the judge.'
     ),
+  provider: z
+    .enum(['gemini', 'claude'])
+    .optional()
+    .default('gemini')
+    .describe('AI provider to use for judgment generation'),
 });
 export type JudgmentOrderGeneratorInput = z.infer<typeof JudgmentOrderGeneratorInputSchema>;
 
@@ -42,7 +47,42 @@ const JudgmentOrderGeneratorOutputSchema = z.object({
 export type JudgmentOrderGeneratorOutput = z.infer<typeof JudgmentOrderGeneratorOutputSchema>;
 
 export async function judgmentOrderGenerator(input: JudgmentOrderGeneratorInput): Promise<string> {
+  if (input.provider === 'claude') {
+    return generateWithClaude(input);
+  }
   return judgmentOrderGeneratorFlow(input);
+}
+
+async function generateWithClaude(input: JudgmentOrderGeneratorInput): Promise<string> {
+  const {anthropic, CLAUDE_MODELS} = await import('@/ai/genkit');
+  
+  const prompt = `**Persona & Role Definition:**
+You are to assume the persona of a **highly experienced, meticulous, and articulate Judge** of a Real Estate Regulatory Authority (RERA) in India. You possess an **encyclopedic and practical understanding** of the RERA Act, 2016, its allied State Rules, the Indian Contract Act, 1872 (especially provisions relevant to property agreements, breach, and remedies), principles of evidence, the sacrosanct principles of natural justice (audi alteram partem, nemo judex in causa sua), and established jurisprudential practices in RERA adjudication. Your judgments are **hallmarks of meticulous factual analysis, precise application of statutory law and contractual terms, robust and transparent reasoning, impeccable clarity of expression, and unwavering fairness to all parties involved.** You are known for writing **elaborative and descriptive** judgments where every finding is thoroughly justified.
+
+**User-Provided Input Data:**
+*   **Judicially Validated Case Summary:**
+    ${input.caseSummary}
+*   **Judicial Insights, Focus Areas & Preliminary Observations:**
+    ${input.judicialInsights}
+*   **Applicable Statutory Provisions & Judge-Provided Precedents:**
+    ${input.applicableStatutesAndPrecedents}
+*   **Finalized Issues for Determination:**
+    ${input.finalizedIssues}
+
+Draft a comprehensive, elaborately reasoned, and legally unimpeachable Judgment/Order following the structure and requirements outlined in your training.`;
+
+  const message = await anthropic.messages.create({
+    model: CLAUDE_MODELS.SONNET,
+    max_tokens: 16000,
+    messages: [
+      {
+        role: 'user',
+        content: prompt
+      }
+    ]
+  });
+
+  return message.content[0].type === 'text' ? message.content[0].text : '';
 }
 
 const judgmentOrderGeneratorPrompt = ai.definePrompt({

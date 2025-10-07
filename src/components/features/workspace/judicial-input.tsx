@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Loader2 } from "lucide-react";
+import { Loader2, Scale } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { handleGenerateJudgment } from "@/app/judgment-generator/actions";
 import { type WorkspaceState } from "./workspace-layout";
@@ -27,6 +28,8 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
     finalizedIssues,
     isGenerating
   } = workspaceState;
+
+  const [aiProvider, setAiProvider] = React.useState<'gemini' | 'claude'>('gemini');
 
   const onGenerate = async () => {
     if (!summary.result?.summary) {
@@ -55,6 +58,7 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
     formData.append("judicialInsights", judicialInsights);
     formData.append("applicableStatutesAndPrecedents", applicableStatutesAndPrecedents);
     formData.append("finalizedIssues", finalizedIssues);
+    formData.append("aiProvider", aiProvider);
 
     const resultState = await handleGenerateJudgment(workspaceState.judgment, formData);
 
@@ -102,8 +106,8 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
                 className="min-h-[150px]"
               />
               {summary.result?.issues && (
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   size="sm"
                   onClick={() => dispatch({ type: 'SYNC_ISSUES_FROM_SUMMARY' })}
                   className="mt-2"
@@ -141,10 +145,23 @@ export function JudicialInput({ workspaceState, dispatch }: JudicialInputProps) 
         </ScrollArea>
       </CardContent>
       <CardFooter>
+        <div className="space-y-2 w-full">
+          <Label htmlFor="ai-provider">AI Provider</Label>
+          <Select value={aiProvider} onValueChange={(value: 'gemini' | 'claude') => setAiProvider(value)}>
+            <SelectTrigger id="ai-provider">
+              <SelectValue placeholder="Select AI provider" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="gemini">Google Gemini 2.5 Pro</SelectItem>
+              <SelectItem value="claude">Anthropic Claude 3.5 Sonnet</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
         <Button
           onClick={onGenerate}
-          disabled={!summary.result || isGenerating}
-          className="w-full"
+          disabled={isGenerating}
+          className="w-full mt-4"
         >
           {isGenerating ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
