@@ -69,7 +69,7 @@ export function FileUploader({
       const file = files[i];
       const { name, type, size } = file;
       const fileSizeMB = size / (1024 * 1024);
-      const isLargeFile = fileSizeMB > 5;
+      const isLargeFile = fileSizeMB > 20;
 
       try {
         let text = "";
@@ -228,7 +228,7 @@ export function FileUploader({
     <Card className="h-full flex flex-col">
       <CardHeader>
         <CardTitle>Case Files</CardTitle>
-        <CardDescription>Upload multiple PDFs (up to 1000 pages each)</CardDescription>
+        <CardDescription>Upload PDFs up to 20MB (native vision) or 50MB (File API)</CardDescription>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col gap-4">
         <Input
