@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -11,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, User, Bot, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "@/components/ui/use-toast";
 
 const initialState: DocumentQaState = {
   messages: [],
@@ -32,6 +32,10 @@ export function DocumentQa({ workspaceState, dispatch }: { workspaceState: Works
   const formRef = React.useRef<HTMLFormElement>(null);
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
 
+  // State for the question input and loading status
+  const [question, setQuestion] = React.useState("");
+  const [isAsking, setIsAsking] = React.useState(false);
+
   React.useEffect(() => {
     dispatch({ type: "SET_QA_STATE", payload: state });
   }, [state, dispatch]);
@@ -45,7 +49,7 @@ export function DocumentQa({ workspaceState, dispatch }: { workspaceState: Works
     }
   }, [qa.messages]);
 
-  if (!file.name) {
+  if (!file.name && workspaceState.files.length === 0) {
     return (
       <div className="h-full flex items-center justify-center">
         <p className="text-muted-foreground">Please upload a document to start a Q&A session.</p>
@@ -54,6 +58,60 @@ export function DocumentQa({ workspaceState, dispatch }: { workspaceState: Works
   }
 
   const dataUri = file.dataUri || `data:text/plain;base64,${btoa(unescape(encodeURIComponent(file.text)))}`;
+
+  // Function to handle submitting a question
+  const onSubmitQuestion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!question.trim()) return;
+
+    const userMessage: DocumentQaMessage = {
+      role: 'user',
+      content: question,
+    };
+
+    dispatch({
+      type: 'SET_QA_STATE',
+      payload: {
+        ...workspaceState.qa,
+        messages: [...workspaceState.qa.messages, userMessage],
+      },
+    });
+
+    setQuestion('');
+    setIsAsking(true);
+
+    const formData = new FormData();
+
+    // Get all selected files
+    const selectedFiles = workspaceState.files.filter(f => f.selected);
+    const fileUris = selectedFiles.map(file => 
+      file.geminiFileUri || file.dataUri || `data:text/plain;base64,${btoa(unescape(encodeURIComponent(file.text || '')))}`
+    );
+
+    // Use the first file as primary, rest as additional
+    formData.append('documentDataUri', fileUris[0] || dataUri || '');
+    if (fileUris.length > 1) {
+      formData.append('additionalFileUris', JSON.stringify(fileUris.slice(1)));
+    }
+    formData.append('question', question);
+
+    const result = await handleDocumentQa(workspaceState.qa, formData);
+
+    setIsAsking(false);
+
+    dispatch({
+      type: 'SET_QA_STATE',
+      payload: result,
+    });
+
+    if (result.errors) {
+      toast({
+        title: 'Error',
+        description: typeof result.errors === 'string' ? result.errors : 'Failed to get answer',
+        variant: 'destructive',
+      });
+    }
+  };
 
   return (
     <div className="h-full flex flex-col">
@@ -92,21 +150,16 @@ export function DocumentQa({ workspaceState, dispatch }: { workspaceState: Works
         </div>
       </ScrollArea>
       <div className="mt-4">
-        <form
-          ref={formRef}
-          action={(formData) => {
-            formAction(formData);
-            formRef.current?.reset();
-          }}
-          className="flex items-center gap-2"
-        >
-          <input type="hidden" name="documentDataUri" value={dataUri} />
+        <form onSubmit={onSubmitQuestion} className="flex items-center gap-2">
           <Textarea
             name="question"
             placeholder="Ask a question about the document..."
             className="min-h-0 flex-1 resize-none"
             rows={1}
             required
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            disabled={isAsking}
           />
           <SubmitButton />
         </form>

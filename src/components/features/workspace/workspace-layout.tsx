@@ -9,6 +9,7 @@ import {
 import {
   FileUploader,
   type FileUploaderState,
+  type MultiFileState,
 } from "./file-uploader";
 import { AiOutput } from "./ai-output";
 import { JudicialInput } from "./judicial-input";
@@ -22,6 +23,7 @@ type JudgmentState = any;
 
 export type WorkspaceState = {
   file: FileUploaderState;
+  files: MultiFileState[];
   summary: SummarizeFormState;
   judgment: GenerateJudgmentFormState;
   qa: DocumentQaState;
@@ -35,6 +37,9 @@ export type WorkspaceState = {
 
 type WorkspaceAction =
   | { type: "SET_FILE"; payload: FileUploaderState }
+  | { type: "ADD_FILES"; payload: MultiFileState[] }
+  | { type: "REMOVE_FILE"; payload: string }
+  | { type: "TOGGLE_FILE_SELECTION"; payload: string }
   | { type: "SET_SUMMARY_STATE"; payload: SummarizeFormState }
   | { type: "SET_JUDGMENT_STATE"; payload: GenerateJudgmentFormState }
   | { type: "SET_QA_STATE"; payload: DocumentQaState }
@@ -43,8 +48,8 @@ type WorkspaceAction =
   | { type: "SET_IS_SUMMARIZING"; payload: boolean }
   | { type: "SET_IS_GENERATING"; payload: boolean }
   | { type: "SET_IS_REFINING"; payload: boolean }
-  | { type: "SET_FINALIZED_ISSUES"; payload: string } // Action for setting finalized issues
-  | { type: "SYNC_ISSUES_FROM_SUMMARY" }; // Action to sync issues from summary
+  | { type: 'SET_FINALIZED_ISSUES'; payload: string } // Action for setting finalized issues
+  | { type: 'SYNC_ISSUES_FROM_SUMMARY' }; // Action to sync issues from summary
 
 const initialState: WorkspaceState = {
   file: {
@@ -52,6 +57,7 @@ const initialState: WorkspaceState = {
     dataUri: "",
     text: "",
   },
+  files: [],
   summary: {},
   judgment: {},
   qa: { messages: [] },
@@ -69,7 +75,25 @@ function workspaceReducer(
 ): WorkspaceState {
   switch (action.type) {
     case "SET_FILE":
-      return { ...initialState, file: action.payload }; // Reset everything on new file
+      // When a single file is set, clear existing multi-files and reset to default state
+      return { ...initialState, file: action.payload, files: [] };
+    case "ADD_FILES":
+      // Add new files to the existing list, preventing duplicates based on name
+      const newFiles = action.payload.filter(
+        (newFile) => !state.files.some((existingFile) => existingFile.name === newFile.name)
+      );
+      return { ...state, files: [...state.files, ...newFiles] };
+    case "REMOVE_FILE":
+      // Remove a file by its name
+      return { ...state, files: state.files.filter((file) => file.name !== action.payload) };
+    case "TOGGLE_FILE_SELECTION":
+      // Toggle the selected status of a file by its name
+      return {
+        ...state,
+        files: state.files.map((file) =>
+          file.name === action.payload ? { ...file, selected: !file.selected } : file
+        ),
+      };
     case "SET_SUMMARY_STATE":
       return { ...state, summary: action.payload };
     case "SET_JUDGMENT_STATE":
@@ -98,6 +122,8 @@ function workspaceReducer(
 export function WorkspaceLayout() {
   const [state, dispatch] = React.useReducer(workspaceReducer, initialState);
 
+  // This handler is for the single file uploader.
+  // For multi-file uploads, the FileUploader component itself will handle dispatching ADD_FILES.
   const handleFileSelect = (fileState: FileUploaderState) => {
     dispatch({ type: "SET_FILE", payload: fileState });
   };
@@ -110,6 +136,7 @@ export function WorkspaceLayout() {
             onFileSelect={handleFileSelect}
             workspaceState={state}
             dispatch={dispatch}
+            isMultiFile={true} // Explicitly enable multi-file upload
           />
         </div>
       </Panel>

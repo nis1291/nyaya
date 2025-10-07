@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview Summarizes uploaded case documents, extracting key information relevant to RERA cases.
@@ -32,9 +31,9 @@ const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
 
 export async function summarizeCaseFile(input: SummarizeCaseFileInput): Promise<SummarizeCaseFileOutput> {
   const { documentDataUri } = input;
-  
+
   const isFileUri = documentDataUri.startsWith('https://generativelanguage.googleapis.com');
-  
+
   const model = genAI.getGenerativeModel({ 
     model: 'gemini-2.0-flash-exp',
     generationConfig: {
@@ -62,7 +61,7 @@ Based on your analysis, populate the following fields as a JSON object. Be preci
 }`;
 
   let result;
-  
+
   if (isFileUri) {
     // Use Gemini File API reference
     result = await model.generateContent([
@@ -78,7 +77,7 @@ Based on your analysis, populate the following fields as a JSON object. Be preci
     // Use data URI (inline data)
     const base64Data = documentDataUri.split(',')[1];
     const mimeType = documentDataUri.match(/data:(.*?);/)?.[1] || 'application/pdf';
-    
+
     result = await model.generateContent([
       {
         inlineData: {
@@ -92,6 +91,6 @@ Based on your analysis, populate the following fields as a JSON object. Be preci
 
   const response = result.response;
   const text = response.text();
-  
+
   return JSON.parse(text);
 }

@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview Answers questions about a provided document.
@@ -11,10 +10,10 @@ const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
 
 export async function answerDocumentQuestion(input: DocumentQaInput): Promise<DocumentQaOutput> {
   const { documentDataUri, question } = input;
-  
+
   const isFileUri = documentDataUri.startsWith('https://generativelanguage.googleapis.com');
-  
-  const model = genAI.getGenerativeModel({ 
+
+  const model = genAI.getGenerativeModel({
     model: 'gemini-2.0-flash-exp',
     generationConfig: {
       temperature: 0.3,
@@ -35,7 +34,7 @@ Provide your answer as a JSON object with this structure:
 }`;
 
   let result;
-  
+
   if (isFileUri) {
     // Use Gemini File API reference
     result = await model.generateContent([
@@ -51,7 +50,7 @@ Provide your answer as a JSON object with this structure:
     // Use data URI (inline data)
     const base64Data = documentDataUri.split(',')[1];
     const mimeType = documentDataUri.match(/data:(.*?);/)?.[1] || 'application/pdf';
-    
+
     result = await model.generateContent([
       {
         inlineData: {
@@ -65,6 +64,6 @@ Provide your answer as a JSON object with this structure:
 
   const response = result.response;
   const text = response.text();
-  
+
   return JSON.parse(text);
 }

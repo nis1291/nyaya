@@ -4,9 +4,13 @@ export const DocumentQaInputSchema = z.object({
   documentDataUri: z
     .string()
     .describe(
-      "A document (PDF, TXT, etc.), as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+      "A document (PDF, TXT, etc.), as a data URI or Gemini File API URI. For data URIs, must include MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>' or 'https://generativelanguage.googleapis.com/v1beta/files/...'."
     ),
     question: z.string().describe("The user's question about the document."),
+    additionalFileUris: z
+      .array(z.string())
+      .optional()
+      .describe("Additional document URIs to search for answers."),
 });
 export type DocumentQaInput = z.infer<typeof DocumentQaInputSchema>;
 

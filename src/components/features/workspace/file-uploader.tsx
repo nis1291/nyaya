@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -8,9 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { UploadCloud, Loader2, FileText } from "lucide-react";
+import { UploadCloud, Loader2, FileText, X } from "lucide-react";
 import { handleSummarize } from "@/app/summarizer/actions";
 import { type WorkspaceState } from "./workspace-layout";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export type FileUploaderState = {
   name: string | null;
@@ -18,6 +21,17 @@ export type FileUploaderState = {
   text: string;
   geminiFileUri?: string; // URI from Gemini File API
   isLargeFile?: boolean; // Flag to indicate if using File API
+};
+
+export type MultiFileState = {
+  id: string;
+  name: string;
+  dataUri?: string;
+  text?: string;
+  geminiFileUri?: string;
+  isLargeFile: boolean;
+  size: number;
+  selected: boolean;
 };
 
 interface FileUploaderProps {
@@ -36,7 +50,6 @@ export function FileUploader({
   const { isSummarizing } = workspaceState;
 
   React.useEffect(() => {
-    // This is a workaround for Next.js app router build issues with pdf.js
     try {
       pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.js`;
     } catch (error) {
@@ -47,89 +60,121 @@ export function FileUploader({
   const handleFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
 
-    const { name, type } = file;
-    const fileSizeMB = file.size / (1024 * 1024);
-    const isLargeFile = fileSizeMB > 5; // Use File API for files > 5MB
+    const newFiles: MultiFileState[] = [];
 
-    try {
-      let text = "";
-      let dataUri = "";
-      let geminiFileUri = undefined;
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const { name, type, size } = file;
+      const fileSizeMB = size / (1024 * 1024);
+      const isLargeFile = fileSizeMB > 5;
 
-      if (type === "application/pdf" && isLargeFile) {
-        // Use Gemini File API for large PDFs
-        toast({
-          title: "Uploading Large File",
-          description: "Uploading to Gemini File API for optimal processing...",
-        });
+      try {
+        let text = "";
+        let dataUri = "";
+        let geminiFileUri = undefined;
 
-        const formData = new FormData();
-        formData.append('file', file);
-        
-        const { handleFileUpload } = await import('@/app/workspace/upload-actions');
-        const result = await handleFileUpload(formData);
-        
-        if (!result.success || !result.file) {
-          throw new Error(result.error || 'Upload failed');
-        }
-        
-        geminiFileUri = result.file.uri;
-        
-        toast({
-          title: "Upload Complete",
-          description: `${name} uploaded successfully (${fileSizeMB.toFixed(1)} MB)`,
-        });
-      } else {
-        // Use data URI for smaller files
-        const reader = new FileReader();
-        dataUri = await new Promise<string>((resolve, reject) => {
-          reader.onload = (loadEvent) => resolve(loadEvent.target?.result as string);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-
-        // For non-PDF types that we want to extract text from on the client-side
-        if (type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
-          const arrayBuffer = await file.arrayBuffer();
-          const { value } = await mammoth.extractRawText({ arrayBuffer });
-          text = value;
-        } else if (type === "text/plain") {
-          text = await file.text();
-        } else if (type !== "application/pdf") {
+        if (type === "application/pdf" && isLargeFile) {
           toast({
-            title: "Unsupported File Type",
-            description: "This file type is not supported for client-side text extraction. Sending file directly to AI.",
+            title: "Uploading Large File",
+            description: `Uploading ${name} to Gemini File API...`,
           });
+
+          const formData = new FormData();
+          formData.append('file', file);
+          
+          const { handleFileUpload } = await import('@/app/workspace/upload-actions');
+          const result = await handleFileUpload(formData);
+          
+          if (!result.success || !result.file) {
+            throw new Error(result.error || 'Upload failed');
+          }
+          
+          geminiFileUri = result.file.uri;
+          
+          toast({
+            title: "Upload Complete",
+            description: `${name} uploaded (${fileSizeMB.toFixed(1)} MB)`,
+          });
+        } else {
+          const reader = new FileReader();
+          dataUri = await new Promise<string>((resolve, reject) => {
+            reader.onload = (loadEvent) => resolve(loadEvent.target?.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+
+          if (type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+            const arrayBuffer = await file.arrayBuffer();
+            const { value } = await mammoth.extractRawText({ arrayBuffer });
+            text = value;
+          } else if (type === "text/plain") {
+            text = await file.text();
+          }
         }
-        
+
+        newFiles.push({
+          id: `${Date.now()}-${i}`,
+          name,
+          dataUri,
+          text,
+          geminiFileUri,
+          isLargeFile,
+          size,
+          selected: true,
+        });
+
+      } catch (error) {
+        console.error(`Error reading file ${name}:`, error);
         toast({
-          title: "File Loaded",
-          description: `${name} is ready to be processed.`,
+          title: "Error Reading File",
+          description: `Failed to process ${name}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          variant: "destructive",
+        });
+      }
+    }
+
+    if (newFiles.length > 0) {
+      dispatch({ type: "ADD_FILES", payload: newFiles });
+      
+      // If this is the first file, also set it as the primary file
+      if (!workspaceState.file.name && newFiles.length === 1) {
+        const firstFile = newFiles[0];
+        onFileSelect({
+          name: firstFile.name,
+          dataUri: firstFile.dataUri || "",
+          text: firstFile.text || "",
+          geminiFileUri: firstFile.geminiFileUri,
+          isLargeFile: firstFile.isLargeFile,
         });
       }
 
-      onFileSelect({ name, dataUri, text, geminiFileUri, isLargeFile });
-    } catch (error) {
-      console.error("Error reading file:", error);
       toast({
-        title: "Error Reading File",
-        description: error instanceof Error ? error.message : "Could not read or process the selected file.",
-        variant: "destructive",
+        title: "Files Loaded",
+        description: `${newFiles.length} file(s) ready for processing.`,
       });
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = "";
     }
+
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleFileToggle = (fileId: string) => {
+    dispatch({ type: "TOGGLE_FILE_SELECTION", payload: fileId });
+  };
+
+  const handleFileRemove = (fileId: string) => {
+    dispatch({ type: "REMOVE_FILE", payload: fileId });
   };
 
   const onSummarize = async () => {
-    const { dataUri, text, name, geminiFileUri, isLargeFile } = workspaceState.file;
-    if (!name) {
+    const selectedFiles = workspaceState.files.filter(f => f.selected);
+    
+    if (selectedFiles.length === 0) {
       toast({
-        title: "No file selected",
-        description: "Please upload a document first.",
+        title: "No files selected",
+        description: "Please upload and select at least one document.",
         variant: "destructive",
       });
       return;
@@ -139,9 +184,19 @@ export function FileUploader({
     dispatch({ type: "SET_SUMMARY_STATE", payload: { result: undefined, errors: undefined } });
 
     const formData = new FormData();
-    // Use Gemini File URI if available (for large files), otherwise use data URI
-    const finalDataUri = geminiFileUri || dataUri || `data:text/plain;base64,${btoa(unescape(encodeURIComponent(text)))}`;
-    formData.append("documentDataUri", finalDataUri);
+    
+    // For multiple files, use Gemini File URIs or data URIs
+    const fileUris = selectedFiles.map(file => 
+      file.geminiFileUri || file.dataUri || `data:text/plain;base64,${btoa(unescape(encodeURIComponent(file.text || '')))}`
+    );
+    
+    // Use the first file's URI as primary (for backward compatibility)
+    formData.append("documentDataUri", fileUris[0]);
+    
+    // Add additional file URIs if multiple files
+    if (fileUris.length > 1) {
+      formData.append("additionalFileUris", JSON.stringify(fileUris.slice(1)));
+    }
 
     const resultState = await handleSummarize(workspaceState.summary, formData);
 
@@ -150,24 +205,30 @@ export function FileUploader({
     dispatch({ type: 'SET_IS_SUMMARIZING', payload: false });
 
     if (resultState.errors) {
-       toast({
+      toast({
         title: "Summarization Error",
         description: typeof resultState.errors === 'string' ? resultState.errors : "An unknown error occurred.",
         variant: "destructive",
       });
     } else if (resultState.result) {
-        toast({
+      toast({
         title: "Summarization Complete",
-        description: "The document has been successfully summarized using " + (isLargeFile ? "Gemini's native vision capabilities" : "inline processing") + ".",
+        description: `Successfully summarized ${selectedFiles.length} document(s) using Gemini's vision capabilities.`,
       });
     }
   };
 
+  const selectedCount = workspaceState.files.filter(f => f.selected).length;
+  const totalSize = workspaceState.files
+    .filter(f => f.selected)
+    .reduce((sum, f) => sum + f.size, 0);
+  const totalSizeMB = (totalSize / (1024 * 1024)).toFixed(1);
+
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
-        <CardTitle>Case File</CardTitle>
-        <CardDescription>Upload a document to begin.</CardDescription>
+        <CardTitle>Case Files</CardTitle>
+        <CardDescription>Upload multiple PDFs (up to 1000 pages each)</CardDescription>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col gap-4">
         <Input
@@ -176,6 +237,7 @@ export function FileUploader({
           className="hidden"
           accept=".pdf,.docx,.txt"
           onChange={handleFileChange}
+          multiple
         />
         <Button
           type="button"
@@ -183,25 +245,67 @@ export function FileUploader({
           onClick={() => fileInputRef.current?.click()}
         >
           <UploadCloud className="mr-2 h-5 w-5" />
-          Upload Document
+          Upload Documents
         </Button>
-        {workspaceState.file.name && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground p-2 border rounded-md">
-            <FileText className="h-5 w-5 text-primary" />
-            <span className="truncate">{workspaceState.file.name}</span>
+
+        {workspaceState.files.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between text-sm text-muted-foreground">
+              <span>{selectedCount} of {workspaceState.files.length} selected</span>
+              {selectedCount > 0 && <span>{totalSizeMB} MB</span>}
+            </div>
+            <ScrollArea className="h-[200px] rounded-md border p-2">
+              <div className="space-y-2">
+                {workspaceState.files.map((file) => (
+                  <div
+                    key={file.id}
+                    className={`flex items-center gap-2 p-2 rounded-md border transition-colors ${
+                      file.selected ? 'bg-primary/10 border-primary' : 'bg-muted/50'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={file.selected}
+                      onChange={() => handleFileToggle(file.id)}
+                      className="h-4 w-4 cursor-pointer"
+                    />
+                    <FileText className="h-4 w-4 flex-shrink-0 text-primary" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{file.name}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-xs text-muted-foreground">
+                          {(file.size / (1024 * 1024)).toFixed(1)} MB
+                        </span>
+                        {file.isLargeFile && (
+                          <Badge variant="outline" className="text-xs">File API</Badge>
+                        )}
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleFileRemove(file.id)}
+                      className="h-6 w-6 p-0"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
           </div>
         )}
       </CardContent>
       <CardFooter>
         <Button
           onClick={onSummarize}
-          disabled={!workspaceState.file.name || isSummarizing}
+          disabled={selectedCount === 0 || isSummarizing}
           className="w-full"
         >
           {isSummarizing ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : null}
-          Summarize
+          Summarize {selectedCount > 1 ? `${selectedCount} Documents` : 'Document'}
         </Button>
       </CardFooter>
     </Card>
