@@ -5,6 +5,7 @@
 
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { DocumentQaInputSchema, DocumentQaOutputSchema, type DocumentQaInput, type DocumentQaOutput } from '@/app/workspace/types';
+import { MODELS } from '../genkit';
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
 
@@ -14,7 +15,7 @@ export async function answerDocumentQuestion(input: DocumentQaInput): Promise<Do
   const isFileUri = documentDataUri.startsWith('https://generativelanguage.googleapis.com');
 
   const model = genAI.getGenerativeModel({
-    model: 'gemini-2.0-flash-exp',
+    model: MODELS.QA.replace('googleai/', ''),
     generationConfig: {
       temperature: 0.3,
       responseMimeType: 'application/json',

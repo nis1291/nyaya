@@ -5,6 +5,7 @@
 
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import {z} from 'zod';
+import { MODELS } from '../genkit';
 
 const SummarizeCaseFileInputSchema = z.object({
   documentDataUri: z
@@ -35,7 +36,7 @@ export async function summarizeCaseFile(input: SummarizeCaseFileInput): Promise<
   const isFileUri = documentDataUri.startsWith('https://generativelanguage.googleapis.com');
 
   const model = genAI.getGenerativeModel({ 
-    model: 'gemini-2.0-flash-exp',
+    model: MODELS.SUMMARIZATION.replace('googleai/', ''),
     generationConfig: {
       temperature: 0.2,
       responseMimeType: 'application/json',
