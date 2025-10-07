@@ -3,7 +3,7 @@
  * @fileOverview Answers questions about a provided document.
  */
 
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { DocumentQaInputSchema, DocumentQaOutputSchema, type DocumentQaInput, type DocumentQaOutput } from '@/app/workspace/types';
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
@@ -18,7 +18,16 @@ export async function answerDocumentQuestion(input: DocumentQaInput): Promise<Do
     generationConfig: {
       temperature: 0.3,
       responseMimeType: 'application/json',
-      responseSchema: DocumentQaOutputSchema,
+      responseSchema: {
+        type: SchemaType.OBJECT,
+        properties: {
+          answer: {
+            type: SchemaType.STRING,
+            description: 'The answer to the question based on the document',
+          },
+        },
+        required: ['answer'],
+      },
     },
   });
 

@@ -3,7 +3,7 @@
  * @fileOverview Summarizes uploaded case documents, extracting key information relevant to RERA cases.
  */
 
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import {z} from 'zod';
 
 const SummarizeCaseFileInputSchema = z.object({
@@ -39,7 +39,44 @@ export async function summarizeCaseFile(input: SummarizeCaseFileInput): Promise<
     generationConfig: {
       temperature: 0.2,
       responseMimeType: 'application/json',
-      responseSchema: SummarizeCaseFileOutputSchema,
+      responseSchema: {
+        type: SchemaType.OBJECT,
+        properties: {
+          summary: {
+            type: SchemaType.STRING,
+            description: 'A concise summary of the entire case document.',
+          },
+          facts: {
+            type: SchemaType.STRING,
+            description: 'A detailed summary of the undisputed facts of the case, presented chronologically.',
+          },
+          complainantSubmissions: {
+            type: SchemaType.STRING,
+            description: 'A summary of the key submissions, arguments, and contentions made by the Complainant.',
+          },
+          respondentSubmissions: {
+            type: SchemaType.STRING,
+            description: 'A summary of the key submissions, arguments, and contentions made by the Respondent.',
+          },
+          rejoinder: {
+            type: SchemaType.STRING,
+            description: "A summary of any rejoinder filed by the Complainant. State 'Not available' if not present.",
+          },
+          writtenSubmissions: {
+            type: SchemaType.STRING,
+            description: "A summary of the final written submissions or arguments, if any. State 'Not available' if not present.",
+          },
+          annexures: {
+            type: SchemaType.STRING,
+            description: "A list and brief description of all annexures, exhibits, or evidence mentioned or included (e.g., 'Annexure A: Copy of Builder-Buyer Agreement', 'Annexure B: Payment Receipts').",
+          },
+          issues: {
+            type: SchemaType.STRING,
+            description: 'A list of the key legal and factual issues for determination as framed or deduced from the pleadings.',
+          },
+        },
+        required: ['summary', 'facts', 'complainantSubmissions', 'respondentSubmissions', 'rejoinder', 'writtenSubmissions', 'annexures', 'issues'],
+      },
     },
   });
 
