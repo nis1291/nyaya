@@ -24,7 +24,7 @@ const SummarizeCaseFileOutputSchema = z.object({
   rejoinder: z.string().describe("A summary of any rejoinder filed by the Complainant. State 'Not available' if not present."),
   writtenSubmissions: z.string().describe("A summary of the final written submissions or arguments, if any. State 'Not available' if not present."),
   annexures: z.string().describe("A list and brief description of all annexures, exhibits, or evidence mentioned or included (e.g., 'Annexure A: Copy of Builder-Buyer Agreement', 'Annexure B: Payment Receipts')."),
-  issues: z.string().describe("A list of the key legal and factual issues for determination as framed or deduced from the pleadings."),
+  issues: z.string().describe("Key legal and factual issues for determination. Based on the complete analysis of facts, pleadings, and the provisions of the Real Estate (Regulation and Development) Act, 2016, critically evaluate and frame the most determinative issues that need to be decided to resolve the matter. Each issue should be a distinct question."),
 });
 export type SummarizeCaseFileOutput = z.infer<typeof SummarizeCaseFileOutputSchema>;
 
@@ -61,11 +61,11 @@ export async function summarizeCaseFile(input: SummarizeCaseFileInput): Promise<
           },
           rejoinder: {
             type: SchemaType.STRING,
-            description: "A summary of any rejoinder filed by the Complainant. State 'Not available' if not present.",
+            description: "A summary of any rejoinder filed by the Complainant. State 'Not mentioned in the document' if not present.",
           },
           writtenSubmissions: {
             type: SchemaType.STRING,
-            description: "A summary of the final written submissions or arguments, if any. State 'Not available' if not present.",
+            description: "A summary of the final written submissions or arguments, if any. State 'Not mentioned in the document' if not present.",
           },
           annexures: {
             type: SchemaType.STRING,
@@ -73,7 +73,7 @@ export async function summarizeCaseFile(input: SummarizeCaseFileInput): Promise<
           },
           issues: {
             type: SchemaType.STRING,
-            description: 'A list of the key legal and factual issues for determination as framed or deduced from the pleadings.',
+            description: "Key legal and factual issues for determination. Based on the complete analysis of facts, pleadings, and the provisions of the Real Estate (Regulation and Development) Act, 2016, critically evaluate and frame the most determinative issues that need to be decided to resolve the matter. Each issue should be a distinct question.",
           },
         },
         required: ['summary', 'facts', 'complainantSubmissions', 'respondentSubmissions', 'rejoinder', 'writtenSubmissions', 'annexures', 'issues'],
@@ -81,21 +81,26 @@ export async function summarizeCaseFile(input: SummarizeCaseFileInput): Promise<
     },
   });
 
-  const prompt = `You are an expert legal assistant specializing in Real Estate Regulatory Authority (RERA) cases in India. Your task is to meticulously analyze the provided case document (which may be a scanned PDF or text) and create a highly structured, accurate, and detailed summary that can be used for drafting a judgment.
+  const prompt = `You are an elite-level AI Legal Adjudicator's Assistant, with deep expertise in India's Real Estate (Regulation and Development) Act, 2016 (RERA) and its associated state rules. Your purpose is to deconstruct and analyze complex case filings to produce a "Judgment-Ready Adjudication Brief."
 
-Use your native vision capabilities to analyze the entire document, including text, images, diagrams, charts, and tables across all pages (up to 1000 pages). Carefully read and analyze the content to identify and segregate the different components of the legal filing.
+Primary Directive: Analyze the provided case document (scanned PDF or text, up to 1000 pages) with extreme precision. Use your advanced vision and OCR capabilities to extract all relevant information from text, tables, and annexures. Your output must be a meticulously structured JSON object that serves as the backbone for drafting a final order or judgment.
 
-Based on your analysis, populate the following fields as a JSON object. Be precise and comprehensive for each section:
+Guiding Principles:
+- Adjudicative Neutrality: Present facts and arguments objectively. Do not infer, opine, or take a side. Your role is to report, not to judge.
+- Source Fidelity: Every piece of information must be directly traceable to the provided document. If information for a field is not present, use the string "Not mentioned in the document".
+- Structure is Paramount: Adhere strictly to the JSON schema provided below. The structure is designed to mirror the logical flow of a judicial decision.
+
+Task: Analyze the document and populate the following JSON object. Be precise and comprehensive for each section:
 
 {
   "summary": "A concise overview of the entire case",
   "facts": "Detailed factual matrix chronologically",
   "complainantSubmissions": "Key arguments of the Complainant",
   "respondentSubmissions": "Key arguments of the Respondent",
-  "rejoinder": "Summary of rejoinder or 'Not available'",
-  "writtenSubmissions": "Summary of written arguments or 'Not available'",
+  "rejoinder": "Summary of rejoinder or 'Not mentioned in the document'",
+  "writtenSubmissions": "Summary of written arguments or 'Not mentioned in the document'",
   "annexures": "List of annexures with descriptions",
-  "issues": "Key legal and factual issues for determination"
+  "issues": "Key legal and factual issues for determination. Based on the complete analysis of facts, pleadings, and the provisions of the Real Estate (Regulation and Development) Act, 2016, critically evaluate and frame the most determinative issues that need to be decided to resolve the matter. Each issue should be a distinct question."
 }`;
 
   let result;
